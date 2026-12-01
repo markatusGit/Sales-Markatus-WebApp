@@ -118,3 +118,8 @@ body.sales-customer-open{padding:0;height:100dvh;overflow:hidden}
 #sales-feedback .sf-toast{position:fixed;top:60px;right:12px;z-index:901;max-width:min(380px,calc(100vw - 24px));background:var(--sf-surface);color:var(--sf-text);border:1px solid var(--sf-line);border-left:4px solid var(--sf-yellow);border-radius:8px;padding:12px 14px;box-shadow:0 4px 18px #0007;font-size:14px}
 #magazin-vertrieb .m-top,#magazin-vertrieb.m-customer-open .m-top{padding-right:130px}
 @media(max-width:700px){#magazin-vertrieb .m-top,#magazin-vertrieb.m-customer-open .m-top{padding-right:110px}#sales-feedback .sf-open{top:8px;right:8px;padding:7px 12px;font-size:13px}}
+#sales-feedback .sf-similar{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#sales-feedback .sf-similar-pick{display:flex;flex-direction:column;align-items:flex-start;gap:2px;box-sizing:border-box;width:100%;text-align:left;border:1px solid var(--sf-line);background:var(--sf-raised);color:var(--sf-text);border-radius:6px;padding:10px 14px;min-height:43px;font:inherit;font-weight:600;cursor:pointer}
+#sales-feedback .sf-similar-pick small{color:var(--sf-muted);font-weight:400;font-size:.85em}
+#sales-feedback .sf-similar-pick:hover{border-color:var(--sf-yellow)}
+#sales-feedback .sf-similar-pick:focus-visible{outline:3px solid var(--sf-text);outline-offset:2px}

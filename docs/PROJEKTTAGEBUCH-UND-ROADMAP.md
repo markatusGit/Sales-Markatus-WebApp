@@ -2141,3 +2141,25 @@ Wie viele Kunden betroffen sind, zeigt erst der erste Abgleich nach der Veröffe
 ### Veröffentlichung v0.45.0
 
 Veröffentlichung v0.45.0: Apps-Script-Version 78, bestehende Bereitstellung beibehalten. Quellcommit dc823b9f57644456aa280eb13f61309cde31b033. Syntax-, Logik- und Browserprüfungen bestanden; Google-Codevergleich bestanden. GitHub-Sicherung/Tag werden anschließend ausgeführt und durch release:verify geprüft. Keine Skripteigenschaften oder Zugriffs-/Ausführungseinstellungen durch diese Veröffentlichung verändert. Live-Funktionstest gesondert dokumentieren. Zeitpunkt: 2026-12-01T09:41:27.377Z.
+
+
+## 01.12.2026 – r46: Ähnliche Kunden beim Anlegen und in der Suche
+
+Nutzerwunsch: Beim Anlegen eines neuen Kunden soll im Hintergrund geprüft werden, ob es schon ähnlich geschriebene Kunden gibt. Wenn ja, fragt ein kleines Popup „Meinst du diesen Kunden?“, und ein Klick führt zur Kundenseite. So sollen Doppelanlagen vermieden werden (Beispiel: Suche nach „Maintalb“ findet „Maintal Betten“ nicht). In der Kundensuche sollen ähnliche Namen vorgeschlagen werden, wenn kein Name genau passt. Für den Nutzer darf keine Verzögerung spürbar sein.
+
+Entscheidungen des Nutzers (01.12.2026):
+1. Das Popup erscheint beim Verlassen des Namensfelds. Beim Speichern wird nochmals gefragt, solange die Frage nicht beantwortet ist.
+2. Mittlere Schwelle: etwa 80 % Übereinstimmung, höchstens 3 Vorschläge.
+3. Klick auf einen vorgeschlagenen Kunden: zuerst die bekannte Frage „Ungespeicherte Eingaben verwerfen?“, danach die Kundenseite.
+4. Nur bei der Neuanlage, nicht beim Umbenennen bestehender Kunden.
+
+Umsetzung r46:
+- Neue Datei `sales-app/SalesSimilar.js`. Der Vergleich läuft im Browser gegen die Kundennamenliste, die auch die Kundenseite nutzt. Beim Öffnen von „Firma hinzufügen“ wird sie still nachgeladen. Es gibt keine Anfrage an Google und keine Wartezeit (rund 3000 Namen in wenigen Millisekunden).
+- Vergleichsregeln: Groß- und Kleinschreibung, Umlaute (ä = ae), Leerzeichen, Satzzeichen und Rechtsformen (GmbH, & Co. KG, e.K. …) werden ignoriert. Tippfehler werden bis etwa 20 % des Namens erkannt, ebenso vertauschte Wortreihenfolge und Namensanfänge bzw. Namensteile, die mindestens 60 % des Namens ausmachen. Ein allgemeines Wort allein (z. B. „Autohaus“) löst nichts aus.
+- Popup mit bis zu 3 Kunden. Ein Klick fragt nach den ungespeicherten Eingaben und öffnet dann die Kundenseite. Mit „Nein, neuen Kunden anlegen“ wird das Formular normal weitergeführt; die Frage kommt für diesen Namen nicht noch einmal. Escape schließt das Popup ohne zu speichern.
+- Kundensuche: Zuerst wie bisher genaue Treffer. Gibt es keinen, erscheint „Kein Kunde enthält genau … Meintest du:“ mit bis zu 5 ähnlichen Kunden.
+- Kennung `2026-12-01-r46`. Keine Script Properties von Hand, keine Bereitstellungseinstellungen, keine neue Google-Berechtigung, keine Änderung am Server-Code.
+
+**Lokal geprüft:** neuer Test `sales-app/test-similar-browser.cjs` (Vergleichsregeln, Geschwindigkeit, Popup beim Verlassen des Felds und beim Speichern, Escape, Rückfrage vor dem Verlassen, leeres Formular danach, normales Speichern ohne Popup, Suchvorschläge). Gesamter Testlauf `npm test` bestanden.
+
+**Live-Ergebnis r45 (vom Nutzer gemeldet, 01.12.2026):** Der erste HQ-Abgleich hat 106 Kunden außerhalb des Subsystems „Markatus“ ausgeblendet. Der Nutzer hat das Ergebnis bestätigt.

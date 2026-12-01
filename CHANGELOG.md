@@ -1,5 +1,12 @@
 # Änderungsprotokoll
 
+## [v0.46.0]
+
+- „Firma hinzufügen“: Beim Verlassen des Namensfelds und beim Speichern prüft die App ähnliche Kundennamen (etwa 80 % Übereinstimmung; Leerzeichen, Umlaute, Rechtsformen und Tippfehler werden berücksichtigt). Popup „Meinst du diesen Kunden?“ mit bis zu 3 Kunden; ein Klick öffnet nach der Rückfrage zu ungespeicherten Eingaben die Kundenseite.
+- Kundensuche: Ohne genauen Treffer werden bis zu 5 ähnliche Kunden vorgeschlagen („Meintest du:“).
+- Vergleich im Browser ohne Serveranfrage, also ohne Wartezeit.
+- Kennung `2026-12-01-r46`. Keine Script Properties von Hand, keine Bereitstellungseinstellungen.
+
 ## [v0.45.0]
 
 - Nur noch Kunden aus dem HQ-Subsystem „Markatus“ in der App. Kunden ausschließlich in anderen Subsystemen (z. B. „Master“ aus den zusammengeführten früheren Subsystemen) werden samt Ansprechpartnern, Projekten, Belegen und Kontakthistorie ausgeblendet. HQ bleibt unverändert.

@@ -42,6 +42,7 @@
   function salesHistoryAfterRender(){
     if(!salesBrowser)return;
     if(typeof salesFeedbackAfterRender==='function')salesFeedbackAfterRender();
+    if(typeof salesSimilarAfterRender==='function')salesSimilarAfterRender();
     if(busy||!salesPageReady())return;
     if(salesSubmitPending){salesSubmitPending=false;if(!error){salesDirtyRoute='';salesDirtyForm='';}}
     if(!salesHistoryInitialDone){

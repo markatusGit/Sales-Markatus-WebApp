@@ -120,11 +120,16 @@ body.sales-customer-open{padding:0;height:100dvh;overflow:hidden}
 #sales-feedback .sf-toast{position:fixed;top:60px;right:12px;z-index:901;max-width:min(380px,calc(100vw - 24px));background:var(--sf-surface);color:var(--sf-text);border:1px solid var(--sf-line);border-left:4px solid var(--sf-yellow);border-radius:8px;padding:12px 14px;box-shadow:0 4px 18px #0007;font-size:14px}
 #magazin-vertrieb .m-top,#magazin-vertrieb.m-customer-open .m-top{padding-right:130px}
 @media(max-width:700px){#magazin-vertrieb .m-top,#magazin-vertrieb.m-customer-open .m-top{padding-right:110px}#sales-feedback .sf-open{top:8px;right:8px;padding:7px 12px;font-size:13px}}
+#sales-feedback .sf-similar{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#sales-feedback .sf-similar-pick{display:flex;flex-direction:column;align-items:flex-start;gap:2px;box-sizing:border-box;width:100%;text-align:left;border:1px solid var(--sf-line);background:var(--sf-raised);color:var(--sf-text);border-radius:6px;padding:10px 14px;min-height:43px;font:inherit;font-weight:600;cursor:pointer}
+#sales-feedback .sf-similar-pick small{color:var(--sf-muted);font-weight:400;font-size:.85em}
+#sales-feedback .sf-similar-pick:hover{border-color:var(--sf-yellow)}
+#sales-feedback .sf-similar-pick:focus-visible{outline:3px solid var(--sf-text);outline-offset:2px}
 </style>
 <style>
 body{margin:0;background:#111315;color:#f4f2ed;font-family:Arial,sans-serif}#magazin-vertrieb{max-width:1500px;margin:auto;min-height:100vh;border-radius:0}button{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}#magazin-vertrieb[aria-busy="true"] button:disabled{cursor:wait}.m-history-content{white-space:pre-wrap;overflow-wrap:anywhere}.m-history-content p{margin:0 0 .65em}.m-history-content p:last-child{margin-bottom:0}.m-history-content table{border-collapse:collapse;max-width:100%;display:block;overflow:auto}.m-history-content td,.m-history-content th{padding:6px;border:1px solid var(--m-line)}.m-history-content blockquote{border-left:3px solid var(--m-line);margin:10px 0;padding-left:12px}.m-nav button{min-height:42px}.m-data-table{display:block;overflow-x:auto}.m-data-table td{min-width:100px}.m-detail{white-space:pre-wrap;overflow-wrap:anywhere}.m-status{padding:12px 20px;border-bottom:1px solid var(--m-line)}.m-error{color:var(--m-warn)}.m-test-actions{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.m-value{overflow-wrap:anywhere}.m-jobs pre{max-height:300px;overflow:auto;white-space:pre-wrap}.m-check input{width:auto}.m-login{padding:40px}a{color:inherit}.m-form select{min-height:43px}#magazin-vertrieb input{background:var(--m-surface);color:var(--m-text);border:1px solid var(--m-line);border-radius:6px;padding:11px 12px;width:100%;min-width:0}#magazin-vertrieb .m-dl{grid-template-columns:minmax(110px,160px) minmax(0,1fr)}#magazin-vertrieb .m-dl dt{overflow-wrap:anywhere}@media(max-width:500px){#magazin-vertrieb .m-dl{grid-template-columns:1fr;gap:4px}#magazin-vertrieb .m-dl dd{margin-bottom:12px}}
 input[type="checkbox"]{width:auto!important}.m-project-current{display:flex;align-items:center;gap:8px;grid-column:1/-1}details>summary{cursor:pointer;line-height:1.5;padding:8px 0}details[open]>summary{margin-bottom:8px}.m-plan{margin:12px 0;padding:12px;border:1px solid var(--m-line);border-radius:8px}.m-row h3,.m-plan,.m-row details{overflow-wrap:anywhere}.m-plan ul{padding-left:20px}.m-plan li{margin:6px 0}
-</style></head><body><div id="magazin-vertrieb" data-theme="dark"><div class="m-login"><h1>Sales Markatus</h1><p>App startet · Oberfläche 2026-12-01-r45</p><p>Falls diese Anzeige stehen bleibt, bitte diesen Text einschließlich Versionskennung melden.</p></div></div>
+</style></head><body><div id="magazin-vertrieb" data-theme="dark"><div class="m-login"><h1>Sales Markatus</h1><p>App startet · Oberfläche 2026-12-01-r46</p><p>Falls diese Anzeige stehen bleibt, bitte diesen Text einschließlich Versionskennung melden.</p></div></div>
 <script>
 // This small, independent guard remains usable when the main application script fails to start.
 window.__salesStarted=false;
@@ -135,7 +140,7 @@ window.__salesStarted=false;
     var root=document.getElementById('magazin-vertrieb');
     if(!root)return;
     reported=true;
-    root.innerHTML='<div class="m-login"><h1>App-Start fehlgeschlagen</h1><p>Bitte die folgende technische Meldung einschließlich Versionskennung mitteilen.</p><pre class="m-detail"></pre><p>Oberfläche 2026-12-01-r45</p></div>';
+    root.innerHTML='<div class="m-login"><h1>App-Start fehlgeschlagen</h1><p>Bitte die folgende technische Meldung einschließlich Versionskennung mitteilen.</p><pre class="m-detail"></pre><p>Oberfläche 2026-12-01-r46</p></div>';
     root.querySelector('pre').textContent=message;
   }
   window.addEventListener('error',function(event){
@@ -149,8 +154,8 @@ window.__salesStarted=false;
 (() => {
   'use strict';
   const root=document.getElementById('magazin-vertrieb');
-  const APP_RELEASE='2026-12-01-r45';
-  const UI_BUILD='2026-12-01-r45';
+  const APP_RELEASE='2026-12-01-r46';
+  const UI_BUILD='2026-12-01-r46';
   // Keep protocol slashes separate: HtmlService can misread them as a comment after template literals.
   function normalizeHomepageInput(value){const trimmed=value.trim();return !trimmed||/^https?:[/][/]/i.test(trimmed)?trimmed:['https:','',trimmed].join('/');}
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -374,7 +379,10 @@ if(typeof module!=='undefined'&&module.exports)module.exports={SALES_PERMISSION_
       (e?.changes?.length?'<p class="m-note">Ausgabe aktualisiert: Ziel '+money(e.changes[0].before.targetCents)+' → '+money(e.settings.targetCents)+' · '+esc(new Date(e.changes[0].at).toLocaleString('de-DE'))+'</p>':'')+
       '<section class="m-panel m-section"><div class="m-panel-head"><h2>'+esc(editionLabel(e))+'</h2></div><div class="m-panel-body"><dl class="m-dl"><dt>Zielumsatz</dt><dd>'+money(e?.settings?.targetCents)+'</dd><dt>Anzeigenschluss</dt><dd>'+esc(e?.settings?.adDeadline||'Noch offen')+'</dd><dt>Drucktermin</dt><dd>'+esc(e?.settings?.printDate||'Noch offen')+'</dd><dt>Veröffentlichung</dt><dd>'+esc(e?.settings?.releaseDate||'Noch offen')+'</dd></dl><p>Letzter Ausgabeimport: '+esc(e?.loadedAt?new Date(e.loadedAt).toLocaleString('de-DE'):'Noch keiner')+'</p>'+button('Datenabgleich öffnen','nav','import')+(run?.errors?.length?'<p class="m-note">Der letzte Import enthält '+run.errors.length+' fehlgeschlagene Abschnitte. Details im Datenabgleich.</p>':'')+'</div></section>');
   }
-  function v1SimpleCustomerRows(){const q=search.toLocaleLowerCase('de');const rows=v1Companies().filter(c=>String(c.name||'').toLocaleLowerCase('de').includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'de'));return rows.map(c=>'<div class="m-row">'+button(c.name,'company',c.id)+'</div>').join('')||empty('Keine passenden Kunden.');}
+  function v1SimpleCustomerRows(){const q=search.toLocaleLowerCase('de');const rows=v1Companies().filter(c=>String(c.name||'').toLocaleLowerCase('de').includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'de'));const row=c=>'<div class="m-row">'+button(c.name,'company',c.id)+'</div>';if(rows.length||!q.trim())return rows.map(row).join('')||empty('Keine passenden Kunden.');
+    // r46: nothing matches exactly: suggest similar names (spelling, spaces, legal forms).
+    const similar=typeof salesSimilarFind==='function'?salesSimilarFind(search,v1Companies(),5):[];
+    return similar.length?'<div class="m-row"><p class="m-muted" data-similar-hint>Kein Kunde enthält genau „'+esc(search.trim())+'“. Meintest du:</p></div>'+similar.map(row).join(''):empty('Keine passenden Kunden.');}
   function v1Customers(){return head('Kunden','Unternehmen und Interessenten aus Firebase',salesUsesLogin()&&salesCan('company.create')?button('Firma hinzufügen','nav','new'):'')+'<label class="m-field">Nach Namen suchen<input id="customer-name-search" value="'+esc(search)+'" placeholder="Unternehmensname"></label><div id="customer-delete-batch">'+deleteBatchPanel()+'</div><section id="customer-rows" class="m-panel m-section">'+v1SimpleCustomerRows()+'</section>';}
   function v1Magazine(){return head('Magazinverkauf','Recherche aus HQ-Rechnungen; aktuelle Verkäufe werden hier noch nicht gebucht.')+editionSelectors()+v1FilterBar()+'<section id="customer-rows" class="m-panel m-section">'+v1CustomerRows(false)+'</section>';}
   function v1Contacts(){
@@ -1366,6 +1374,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports={SALES_PERMISSION_
   function salesHistoryAfterRender(){
     if(!salesBrowser)return;
     if(typeof salesFeedbackAfterRender==='function')salesFeedbackAfterRender();
+    if(typeof salesSimilarAfterRender==='function')salesSimilarAfterRender();
     if(busy||!salesPageReady())return;
     if(salesSubmitPending){salesSubmitPending=false;if(!error){salesDirtyRoute='';salesDirtyForm='';}}
     if(!salesHistoryInitialDone){
@@ -1581,6 +1590,116 @@ if(typeof module!=='undefined'&&module.exports)module.exports={SALES_PERMISSION_
     const recipients=e.target.elements.recipients.value;
     act(async()=>{const r=await rpc('saveSalesFeedbackSettings',{recipients});feedbackSettings={recipients:r.recipients};return r;},{preserve:true});
   });
+
+  // r46: Similar customer names. Compared in the browser against the customer names already loaded for the
+  // customer list, so typing, leaving the name field and saving never wait for Google.
+  // Purpose: no duplicate customers because of a different spelling ("Maintalbetten" / "Maintal Betten").
+  const SALES_SIMILAR_MIN=0.8,SALES_SIMILAR_LEGAL=new Set(['gmbh','mbh','co','kg','ag','ug','ek','ohg','gbr','se','kgaa','ev','eg','haftungsbeschraenkt','und','inh','inhaber','ltd','inc','gmbhco','cokg']);
+  const salesSimilarKeys=new Map();
+  let salesSimilarLoading=null,salesSimilarConfirmed='',salesSimilarAsked='';
+  /** Comparable form of a name: lower case, umlauts spelled out, no spaces, punctuation or legal forms. */
+  function salesSimilarKey(name){
+    const raw=String(name||'');if(salesSimilarKeys.has(raw))return salesSimilarKeys.get(raw);
+    const text=raw.toLocaleLowerCase('de').replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/&/g,' und ');
+    const all=text.split(/[^a-z0-9]+/).filter(Boolean);
+    // "e.K." or "e.V." leave single letters: they go together with the legal forms, unless nothing else is left.
+    let words=all.filter(w=>w.length>1&&!SALES_SIMILAR_LEGAL.has(w));if(!words.length)words=all;
+    const key={compact:words.join(''),sorted:words.slice().sort().join('')};
+    if(salesSimilarKeys.size>20000)salesSimilarKeys.clear();salesSimilarKeys.set(raw,key);return key;
+  }
+  /** Edit distance; stops early once it exceeds max. Reuses two rows, so 3000 names stay fast. */
+  let salesSimilarPrev=new Uint16Array(64),salesSimilarCur=new Uint16Array(64);
+  function salesSimilarDistance(a,b,max){
+    if(Math.abs(a.length-b.length)>max)return max+1;
+    if(salesSimilarPrev.length<=b.length){salesSimilarPrev=new Uint16Array(b.length+1);salesSimilarCur=new Uint16Array(b.length+1);}
+    let prev=salesSimilarPrev,cur=salesSimilarCur;
+    for(let j=0;j<=b.length;j++)prev[j]=j;
+    for(let i=1;i<=a.length;i++){
+      cur[0]=i;let best=i;const ch=a.charCodeAt(i-1);
+      for(let j=1;j<=b.length;j++){let v=prev[j-1]+(ch===b.charCodeAt(j-1)?0:1);if(prev[j]+1<v)v=prev[j]+1;if(cur[j-1]+1<v)v=cur[j-1]+1;cur[j]=v;if(v<best)best=v;}
+      if(best>max)return max+1;const swap=prev;prev=cur;cur=swap;
+    }
+    return prev[b.length];
+  }
+  /** 0..1; 0.8 and more counts as similar. */
+  function salesSimilarScore(q,c){
+    if(!q.compact||!c.compact)return 0;
+    if(q.compact===c.compact||q.sorted===c.sorted)return 1;
+    const qShort=q.compact.length<=c.compact.length,short=qShort?q.compact:c.compact,long=qShort?c.compact:q.compact;
+    // One name is part of the other ("Maintalb" in "Maintal Betten"), covering at least 60 % of it; a common word alone does not.
+    if(short.length>=4&&short.length/long.length>=.6&&long.includes(short))return long.startsWith(short)?.95:.9;
+    let best=0;
+    for(const [a,b] of q.sorted===q.compact&&c.sorted===c.compact?[[q.compact,c.compact]]:[[q.compact,c.compact],[q.sorted,c.sorted]]){
+      const len=Math.max(a.length,b.length),max=Math.floor(len*(1-SALES_SIMILAR_MIN)+1e-9),d=salesSimilarDistance(a,b,max);
+      if(d<=max)best=Math.max(best,1-d/len);
+    }
+    return best;
+  }
+  /** The most similar customers (at most limit), best first. */
+  function salesSimilarFind(name,rows,limit=3){
+    const q=salesSimilarKey(name);if(q.compact.length<3)return [];
+    const seen=new Set(),out=[];
+    for(const row of rows||[]){
+      if(!row?.name)continue;const id=String(row.id);if(seen.has(id))continue;seen.add(id);
+      const score=salesSimilarScore(q,salesSimilarKey(row.name));if(score>=SALES_SIMILAR_MIN)out.push({row,score});
+    }
+    return out.sort((a,b)=>b.score-a.score||String(a.row.name).localeCompare(String(b.row.name),'de')).slice(0,limit).map(x=>x.row);
+  }
+  // Customer names: the same list the customer page uses; loaded quietly when "Firma hinzufügen" opens.
+  function salesSimilarRows(){const rows=viewCache.get('customers')?.companies;return Array.isArray(rows)?rows:null;}
+  function salesSimilarLoad(){
+    if(salesSimilarRows())return Promise.resolve(salesSimilarRows());
+    if(!salesSimilarLoading)salesSimilarLoading=rpc('getSalesLeanView','customers').then(patch=>{if(!salesSimilarRows()&&Array.isArray(patch?.companies)){viewCache.set('customers',patch);loadedViews.add('customers');}return salesSimilarRows();}).catch(()=>null).finally(()=>{salesSimilarLoading=null;});
+    return salesSimilarLoading;
+  }
+  function salesSimilarAfterRender(){if(view==='new'&&!busy&&!salesSimilarRows()&&!salesSimilarLoading&&salesPageReady())salesSimilarLoad();}
+  function salesSimilarDialog(){
+    const host=salesFeedbackHost();let dialog=host.querySelector('[data-similar-dialog]');if(dialog)return dialog;
+    dialog=document.createElement('dialog');dialog.className='sf-dialog';dialog.dataset.similarDialog='';dialog.setAttribute('aria-labelledby','sf-similar-title');
+    dialog.innerHTML='<h2 id="sf-similar-title"></h2><p class="sf-muted" data-similar-text></p><ul class="sf-similar" data-similar-list></ul>'+
+      '<div class="sf-actions"><button type="button" class="sf-button" data-similar-new>Nein, neuen Kunden anlegen</button></div>';
+    host.appendChild(dialog);return dialog;
+  }
+  function salesSimilarForm(target){const form=target?.closest?.('form[data-form="company"][data-customer-form="new"]');return form&&root.contains(form)?form:null;}
+  function salesSimilarShow(form,name,matches,submit){
+    const dialog=salesSimilarDialog(),key=salesSimilarKey(name).compact;if(dialog.open)return;salesSimilarAsked=key;
+    dialog.querySelector('h2').textContent=matches.length===1?'Meinst du diesen Kunden?':'Meinst du einen dieser Kunden?';
+    dialog.querySelector('[data-similar-text]').textContent='Es gibt schon '+(matches.length===1?'einen Kunden':'Kunden')+' mit ähnlichem Namen wie „'+name.trim()+'“. Klicke auf den Kunden, um seine Kundenseite zu öffnen. So wird kein Kunde doppelt angelegt.';
+    dialog.querySelector('[data-similar-list]').innerHTML=matches.map(c=>'<li><button type="button" class="sf-similar-pick" data-similar-pick="'+esc(c.id)+'"><span>'+esc(c.name)+'</span><small>'+(String(c.id).startsWith('draft_')?'In der App angelegt · ':'')+'Kundenseite öffnen</small></button></li>').join('');
+    const close=()=>{dialog.oncancel=null;if(dialog.open)dialog.close();};
+    dialog.querySelector('[data-similar-new]').onclick=()=>{salesSimilarConfirmed=key;close();if(submit&&form.isConnected)form.requestSubmit();};
+    dialog.oncancel=e=>{e.preventDefault();close();};
+    dialog.querySelectorAll('[data-similar-pick]').forEach(b=>b.onclick=()=>{
+      close();const id=b.dataset.similarPick;
+      const go=()=>{salesDirtyRoute='';salesDirtyForm='';customerFormDrafts.delete('new');form.removeAttribute('data-customer-form');salesOpenRoute({view:'company',id});};
+      if(!salesHasUnsavedInput()){go();return;}
+      salesConfirmLeave(ok=>{if(ok)go();});
+    });
+    dialog.showModal();dialog.querySelector('[data-similar-pick]').focus();
+  }
+  /** Shows the question when similar customers exist. Returns true if it did (or will, once the names are loaded). */
+  async function salesSimilarCheck(form,submit){
+    const name=form.elements.name?.value||'',key=salesSimilarKey(name).compact;
+    if(key.length<3||key===salesSimilarConfirmed)return false;
+    const rows=salesSimilarRows()||await salesSimilarLoad();
+    if(!rows||!form.isConnected||busy||view!=='new')return false;
+    const matches=salesSimilarFind(name,rows,3);if(!matches.length)return false;
+    salesSimilarShow(form,name,matches,submit);return true;
+  }
+  if(salesBrowser){
+    // Leaving the name field asks once per name; saving asks again until the user answered.
+    root.addEventListener('focusout',e=>{
+      if(e.target?.name!=='name')return;const form=salesSimilarForm(e.target);if(!form)return;
+      setTimeout(()=>{if(!document.hasFocus()||!form.isConnected||busy)return;const key=salesSimilarKey(form.elements.name.value).compact;if(key===salesSimilarAsked||key===salesSimilarConfirmed)return;salesSimilarCheck(form,false);},0);
+    });
+    root.addEventListener('submit',e=>{
+      const form=salesSimilarForm(e.target);if(!form||busy||!form.checkValidity())return;
+      const key=salesSimilarKey(form.elements.name?.value).compact;if(key.length<3||key===salesSimilarConfirmed)return;
+      e.preventDefault();e.stopImmediatePropagation();if(typeof salesSubmitPending!=='undefined')salesSubmitPending=false;
+      // The browser ignores a new submit while this one is still being dispatched: continue in the next task.
+      salesSimilarCheck(form,true).then(shown=>{if(shown)return;salesSimilarConfirmed=key;setTimeout(()=>{if(form.isConnected)form.requestSubmit();},0);});
+    },true);
+  }
 
   root.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b)return;const a=b.dataset.action,id=b.dataset.id;if(a==='pause-import'){v1Click(a,id);return;}if(busy)return;if(deleteClick(a,id))return;if(v1Click(a,id))return;if(a==='theme'){theme=theme==='dark'?'light':'dark';root.dataset.theme=theme;b.textContent=theme==='dark'?'Helle Ansicht':'Dunkle Ansicht';try{localStorage.setItem('sales-theme',theme);}catch(_){}return;}if(a==='nav')return act(async()=>{search='';message='';await openView(id);});
     if(a==='reload')return act(async()=>{await refreshCurrentView();return {message:'Diese Ansicht frisch aus Firebase geladen. Kein HQ-Aufruf.'};});
