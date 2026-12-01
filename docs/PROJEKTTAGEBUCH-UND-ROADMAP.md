@@ -2212,3 +2212,7 @@ Umsetzung r47:
 - Kennung `2026-12-01-r47`. Keine Script Properties von Hand, keine Bereitstellungseinstellungen. Das neue Häkchen setzt der Admin unter Verwaltung → Benutzer.
 
 **Lokal geprüft:** neuer Test `sales-app/test-tech-browser.cjs` (Rechte-Standardwerte sowie dieselben Seiten mit und ohne Recht). Anmeldetest angepasst: Ein normaler Nutzer sieht „Neu laden“. Gesamter Testlauf `npm test` bestanden.
+
+### Veröffentlichung v0.47.0
+
+Veröffentlichung v0.47.0: Apps-Script-Version 81, bestehende Bereitstellung beibehalten. Quellcommit b59f3619d8a9c39820ebd5a63b586326335710a6. Syntax-, Logik- und Browserprüfungen bestanden; Google-Codevergleich bestanden. GitHub-Sicherung/Tag werden anschließend ausgeführt und durch release:verify geprüft. Keine Skripteigenschaften oder Zugriffs-/Ausführungseinstellungen durch diese Veröffentlichung verändert. Live-Funktionstest gesondert dokumentieren. Zeitpunkt: 2026-12-01T13:29:50.625Z.
