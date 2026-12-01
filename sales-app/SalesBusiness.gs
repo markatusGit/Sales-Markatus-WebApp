@@ -203,6 +203,7 @@ function listSalesChangeReviews(){
   // r43: the admin also decides here, on own requests and on everyone's waiting requests.
   return salesList_('sales_jobs',{active:true}).filter(j=>j.review&&(salesReviewOwn_(j,user)||user.admin&&salesReviewWaiting_(j))||salesUnclearHistory_(j)&&(salesReviewOwn_(j,user)||user.admin))
     .map(j=>salesUnclearHistory_(j)?{...salesPick_(j,['id','name','state','message','updatedAt','verifyResult']),unclear:true,content:salesHistoryText_(j.history?.content||j.capture?.content||'').slice(0,300),contactOn:j.history?.contactOn||j.capture?.contactOn||'',review:{conversation:[]}}:{...salesPick_(j,['id','name','state','changeReason','review','message','updatedAt','entity']),...(user.admin?{change:j.change,previousValue:j.base,changeAuthor:j.actor,own:salesReviewOwn_(j,user)}:{})})
+    .concat(typeof salesEditionReviewItems_==='function'?salesEditionReviewItems_(user):[])
     .sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
 }
 /** An unclear history entry is never sent twice on its own. Its author or the admin decides here. */

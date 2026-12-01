@@ -29,7 +29,7 @@ function check() {
   sources.forEach(dir => walk(path.join(root, dir)));
   ['package.json', 'deployment.json', 'firebase.json'].forEach(n => JSON.parse(fs.readFileSync(path.join(root, n), 'utf8')));
   const read = n => fs.readFileSync(path.join(root, 'sales-app', n), 'utf8');
-  const expectedBackend = ['Sales.gs','SalesStorage.gs','SalesV1.gs','SalesSync.gs','SalesBulkStore.gs','SalesBulkSync.gs','SalesDelta.gs','SalesWorker.gs','SalesLean.gs','SalesFields.gs','SalesBusiness.gs','SalesCommunication.gs','SalesReminders.gs','SalesDelete.gs','SalesAuth.gs','SalesAuthorization.gs','SalesFeedback.gs','SalesScope.gs','SalesPermissions.js'].map(read).join('\n');
+  const expectedBackend = ['Sales.gs','SalesStorage.gs','SalesV1.gs','SalesSync.gs','SalesBulkStore.gs','SalesBulkSync.gs','SalesDelta.gs','SalesWorker.gs','SalesEditionsAuto.gs','SalesLean.gs','SalesFields.gs','SalesBusiness.gs','SalesCommunication.gs','SalesReminders.gs','SalesDelete.gs','SalesAuth.gs','SalesAuthorization.gs','SalesFeedback.gs','SalesScope.gs','SalesPermissions.js'].map(read).join('\n');
   const expectedHtml = read('Sales.template.html').replace('<!--DEMO_STYLES-->', '<style>' + read('Sales.styles.css') + '</style>').replace('// V1_FUNCTIONS', ['SalesPermissions.js','SalesV1.js','SalesProjects.js','SalesLazy.js','SalesBusiness.js','SalesCommunication.js','SalesReminders.js','SalesDelete.js','SalesAuth.js','SalesNavigation.js','SalesFeedback.js','SalesSimilar.js'].map(read).join('\n'));
   for (const [name, expected] of [['SalesBackend.gs', expectedBackend], ['Sales.html', expectedHtml]]) {
     if (canonical(name, fs.readFileSync(path.join(app, name), 'utf8')) !== canonical(name, expected)) throw Error(`${name} veraltet. Zuerst npm run build ausführen und Änderungen prüfen/committen.`);
@@ -73,6 +73,7 @@ function tests() {
   files.push('sales-app/test-communication.cjs','sales-app/test-communication-browser.cjs');
   files.push('sales-app/test-delete.cjs','sales-app/test-delete-browser.cjs','sales-app/test-delete-contact-browser.cjs');
   files.push('sales-app/test-auth.cjs','sales-app/test-auth-browser.cjs');
+  files.push('sales-app/test-editions-auto.cjs','sales-app/test-editions-browser.cjs');
   files.push('sales-app/test-feedback.cjs','sales-app/test-navigation-browser.cjs');
   files.push('sales-app/test-scope.cjs','sales-app/test-similar-browser.cjs','sales-app/test-tech-browser.cjs');
   // Synthetic Firestore read/write model: keeps the documented consumption figures under regression test.

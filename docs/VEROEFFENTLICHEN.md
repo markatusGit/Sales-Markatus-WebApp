@@ -1,5 +1,25 @@
 # Geprüft nach Google veröffentlichen und nach GitHub sichern
 
+## r48: Magazinausgaben aus HQ und Nachtlauf prüfen
+
+Keine Script Properties von Hand und keine Bereitstellungseinstellungen.
+
+- Die App neu laden. Erwartet wird „2026-12-01-r48“. Bei anderer Kennung diese melden.
+- „Datenabgleich“ öffnen und „HQ synchronisieren“ anklicken.
+- Nach einigen Minuten „Fortschritt aktualisieren“ anklicken, bis der Lauf abgeschlossen ist.
+- Unter „Automatisch behoben“ den Eintrag „Magazinausgaben aus HQ“ lesen. Erwartet wird „Erste Prüfung aller HQ-Projekte mit Vorlage „Medienhaus““ und die Zahl der neu übernommenen Ausgaben. Den Wortlaut melden.
+- Steht unter „Offene Punkte für den Admin“ „HQ-Projektvorlage „Medienhaus“ nicht gefunden“, den Wortlaut melden. Dann wurde nichts übernommen.
+- „Magazinverkauf“ öffnen und das Feld „Ausgabe“ aufklappen. Erwartet werden alle Ausgaben ab der ersten von Hand importierten, auch die für 2027.
+- Eine Ausgabe für 2026 auswählen. Erwartet werden Kunden mit Rechnungsbeträgen.
+- Eine Ausgabe für 2027 auswählen. Erwartet wird bei Kunden mit Planumsatz „Geplant …“.
+- „Meine Änderungen“ öffnen. Erwartet werden Einträge „Magazinausgaben · …“, falls HQ-Projekte nicht ins Namensmuster passen oder ein Magazin noch nie importiert wurde.
+- Bei jedem Vorschlag Magazinname und Ausgabennummer prüfen und „Als Ausgabe übernehmen“ oder „Ignorieren“ anklicken. Hinweise mit „Erledigt“ entfernen.
+- „Datenabgleich“ öffnen und nach unten zum Abschnitt „Nächtlicher HQ-Abgleich“ scrollen.
+- „Nachtlauf um 2 Uhr einschalten“ anklicken. Erwartet wird „Eingeschaltet · startet jede Nacht gegen 2 Uhr“.
+- Erscheint „Hintergrundlauf noch nicht freigegeben“, den Wortlaut melden.
+- Am nächsten Morgen „Datenabgleich“ öffnen. Erwartet wird ein abgeschlossener Lauf von etwa 2 Uhr und „Firebase-Lesezugriffe dieses Laufs (geschätzt): …“. Die Zahl melden.
+- In der Firebase-Konsole unter „Nutzung“ die Lesevorgänge der Nacht ablesen und melden.
+
 ## r43.1: Eigenes Recht des Admins prüfen
 
 Keine Script Properties von Hand und keine Bereitstellungseinstellungen.

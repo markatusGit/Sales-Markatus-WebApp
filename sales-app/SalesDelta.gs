@@ -43,6 +43,8 @@ function salesDeltaPrepare_(old){
   // A first import reads every company with its subsystems anyway and needs no extra pass.
   if(!full&&salesScopeDoc_()?.version!==SALES_SCOPE_VERSION)tasks.push({kind:'scopeScan',label:'Unternehmen einmalig auf das Subsystem „'+SALES_SCOPE_SUBSYSTEM+'“ prüfen'});
   tasks.push({kind:'scopeApply',label:'Kunden außerhalb des Subsystems „'+SALES_SCOPE_SUBSYSTEM+'“ ausblenden'});
+  // r48: new, renamed and deleted magazine issues from HQ before the issues are linked.
+  tasks.push({kind:'editionDiscover',label:'Neue Magazinausgaben aus HQ erkennen'});
   tasks.push({kind:'bulkPlan',label:'Geänderte Kundenakten zuordnen'});
   return run;
 }
@@ -307,7 +309,7 @@ function salesDeltaResolvePlan_(run){
   Object.assign(run,nextRun);
 }
 function salesDeltaEditionTasks_(run,onlyPending){
-  const byBucket={};for(const e of salesV1Editions_().filter(e=>e.syncEnabled!==false)){
+  const byBucket={};for(const e of salesV1Editions_().filter(e=>e.syncEnabled!==false&&!e.hqReview)){
     if(!onlyPending&&e.loadedAt&&!e.cacheLinkPending&&!run.full&&!(run.changedProjectIds||[]).includes(String(e.projectId)))continue;
     if(onlyPending&&e.loadedAt&&!e.cacheLinkPending)continue;
     const bucket=salesBulkBucket_(e.projectId);(byBucket[bucket]||(byBucket[bucket]=[])).push(e.id);
@@ -317,8 +319,8 @@ function salesDeltaEditionTasks_(run,onlyPending){
 function salesDeltaEditions_(run,task){
   const editions=task.editionIds.map(id=>salesRead_('sales_editions/'+salesKey_(id)));
   if(editions.some(e=>!e))throw new Error('Ausgabenzuordnung fehlt.');
-  const paths=editions.map(e=>salesBulkCollection_('Projects')+'/'+e.projectId),projects=salesBulkGet_(paths),docs=salesBulkRows_(run,'Documents','projectBucket',task.id,editions.map(e=>e.projectId));
-  for(const e of editions){salesBulkEdition_(run,{id:e.id}, {edition:e,project:projects[salesBulkCollection_('Projects')+'/'+e.projectId],docs});}return true;
+  const paths=editions.map(e=>salesBulkCollection_('Projects')+'/'+e.projectId),projects=salesBulkGet_(paths),docs=salesBulkRows_(run,'Documents','projectBucket',task.id,editions.map(e=>e.projectId)),plans=salesBulkRows_(run,'PlannedRevenues','projectBucket',task.id,editions.map(e=>e.projectId));
+  for(const e of editions){salesBulkEdition_(run,{id:e.id}, {edition:e,project:projects[salesBulkCollection_('Projects')+'/'+e.projectId],docs,plans});}return true;
 }
 function startSalesEditionRefresh(){
   salesUser_(true);return salesLock_(()=>{

@@ -1,6 +1,6 @@
 /** Sales pilot. All public RPCs authenticate. HQ write targets derive only from server-created jobs. */
 const SALES = Object.freeze({admin:'pp@markatus.de', edition:'coburger-70', projectNumber:'250334', projectName:'COBURGER Ausgabe #70', maxMs:210000});
-const SALES_RELEASE = '2026-12-01-r47';
+const SALES_RELEASE = '2026-12-01-r48';
 const SALES_COMPANY_CUSTOM_FIELDS=['Kundenklassifizierung','Kundenherkunft','Grund der Adressanlage','Erstelldatum'];
 const SALES_CUSTOMER_FORM_KEYS=['name','companyTypeId','industrialSector','newIndustry','subsystemId','responsibleUserId','homepage','description','street','houseNumber','zipCode','city','country','erstelldatum','Kundenherkunft','addressCreationReason'];
 const salesCompanyCustomKey_=name=>String(name||'').trim().toLowerCase();
@@ -120,8 +120,12 @@ function salesContext_() {
 }
 function salesCache_() {try{return typeof CacheService!=='undefined'?CacheService.getScriptCache():null;}catch(_){return null;}}
 function salesPath_(path) {if (!/^sales_[a-z]+\/[a-zA-Z0-9_-]+$/.test(path)) throw new Error('Ungültiger Datenpfad.'); return path;}
+// r48: Firebase reads of this execution (estimate: one per document, at least one per request) for the nightly read limit.
+var salesReadsCounted_=0;
+function salesCountReads_(n){salesReadsCounted_+=Math.max(1,Number(n)||0);}
+function salesReadsTake_(){const n=salesReadsCounted_;salesReadsCounted_=0;return n;}
 function salesRead_(path) {
-  const c=salesContext_(), raw=pilotReadDocument_(c.project,salesPath_(path),c.token);
+  const c=salesContext_(), raw=pilotReadDocument_(c.project,salesPath_(path),c.token);salesCountReads_(1);
   return raw ? salesDecodeStored_(path,raw.payload,c) : null;
 }
 function salesWrite_(path,value) {
@@ -137,7 +141,7 @@ function salesList_(collection,options) {
   const c=salesContext_(), result=[];let next='';
   for (let i=0;i<1000;i++) {
     const page=pilotCall_(pilotUrl_(c.project,collection)+'?pageSize=100'+(next?'&pageToken='+encodeURIComponent(next):''),{method:'get',headers:{Authorization:'Bearer '+c.token}});
-    (page.documents||[]).forEach(d=>result.push(salesDecodeStored_(collection+'/'+d.name.split('/').pop(),d.fields.payload.stringValue,c)));
+    salesCountReads_((page.documents||[]).length);(page.documents||[]).forEach(d=>result.push(salesDecodeStored_(collection+'/'+d.name.split('/').pop(),d.fields.payload.stringValue,c)));
     next=page.nextPageToken;if (!next) return result;
   }
   throw new Error('Zu viele Datensätze für diesen Pilotabruf.');
@@ -149,7 +153,7 @@ function salesText_(value,max,required) {if (typeof value!=='string') value='';v
 function salesKey_(value) {if (!/^[a-zA-Z0-9_-]{1,100}$/.test(value||'')) throw new Error('Ungültige Datensatzkennung.');return value;}
 function salesPick_(value,keys) {const out={};keys.forEach(k=>{if(value&&value[k]!==undefined) out[k]=value[k];});return out;}
 function salesHqGet_(path) {
-  if (!/^\/v2\/(Companies|CompanyTypes|ContactPersons|ContactHistories|Projects|Documents|PlannedRevenues|Users|Subsystems)(\/\d+|\/CustomFieldDefinitions)?(\?[^#\r\n]*)?$/.test(path)&&!/^\/v2\/Companies\/\d+\/Addresses$/.test(path)&&!/^\/v1\/(CustomFieldDefinitions|Companies\(\d+\))(\?[^#\r\n]*)?$/.test(path)&&!/^\/v1\/(Companies|ContactPersons)\?\$select=Id&\$orderby=Id&\$top=(200|50)&\$skip=\d+$/.test(path)) throw new Error('HQ-Lesepfad nicht freigegeben.');
+  if (!/^\/v2\/(Companies|CompanyTypes|ContactPersons|ContactHistories|Projects|Documents|PlannedRevenues|Users|Subsystems|ProjectTemplates)(\/\d+|\/CustomFieldDefinitions)?(\?[^#\r\n]*)?$/.test(path)&&!/^\/v2\/Companies\/\d+\/Addresses$/.test(path)&&!/^\/v1\/(CustomFieldDefinitions|Companies\(\d+\))(\?[^#\r\n]*)?$/.test(path)&&!/^\/v1\/(Companies|ContactPersons)\?\$select=Id&\$orderby=Id&\$top=(200|50)&\$skip=\d+$/.test(path)) throw new Error('HQ-Lesepfad nicht freigegeben.');
   const r=UrlFetchApp.fetch('https://api.hellohq.io'+path,{method:'get',headers:{Authorization:'Bearer '+revenueToken_(),Accept:'application/json'},followRedirects:false,muteHttpExceptions:true});
   const status=r.getResponseCode();
   if(status!==200){const error=new Error('HQ-Lesetest: HTTP '+status+'. Kein unvollständiger Import wird freigegeben.');error.hqHttpStatus=status;throw error;}
@@ -1499,7 +1503,9 @@ function salesBulkRest_(operation,body){
   // Every job write carries its searchable activity flag, so lists of open jobs never scan finished ones.
   if(operation==='commit'&&typeof salesJobWriteFields_==='function')body={...body,writes:body.writes.map(salesJobWriteFields_)};
   if(operation==='commit'&&typeof salesAuthProtectWrites_==='function')body={...body,writes:salesAuthProtectWrites_(body.writes)};
-  const c=salesContext_();return pilotCall_(pilotUrl_(c.project,'').replace(/\/$/,'')+':'+operation,{method:'post',contentType:'application/json',headers:{Authorization:'Bearer '+c.token},payload:JSON.stringify(body)});
+  const c=salesContext_(),result=pilotCall_(pilotUrl_(c.project,'').replace(/\/$/,'')+':'+operation,{method:'post',contentType:'application/json',headers:{Authorization:'Bearer '+c.token},payload:JSON.stringify(body)});
+  if(typeof salesCountReads_==='function'){if(operation==='batchGet')salesCountReads_(body.documents.length);else if(operation==='runQuery')salesCountReads_(Array.isArray(result)?result.filter(r=>r.document).length:1);else if(operation==='runAggregationQuery')salesCountReads_(1);}
+  return result;
 }
 function salesBulkName_(path){return 'projects/'+salesContext_().project+'/databases/(default)/documents/'+salesPath_(path);}
 function salesBulkDecode_(doc){
@@ -1606,7 +1612,7 @@ const SALES_BULK_ENTITIES=['Companies','ContactPersons','Projects','Documents','
 const SALES_BULK_LABELS={Companies:'Unternehmen',ContactPersons:'Ansprechpartner',Projects:'Projekte',Documents:'Belege',PlannedRevenues:'Planumsätze',ContactHistories:'Kontakthistorie'};
 const SALES_BULK_EXPAND={Companies:'Addresses,DefaultAddress,CompanyTypes,ResponsibleUsers,CustomFields,Subsystems',ContactPersons:'DefaultAddress,CustomFields',Projects:'ProjectStatus',Documents:'DocumentStatusEntity',PlannedRevenues:'Estimations'};
 function salesBulkSelect_(entity,raw){
-  const keys={Companies:['name','industrialSector','description','homepage','debitorNumber','subsystems','companyTypes','responsibleUsers','defaultAddress','addresses','customFields'],ContactPersons:['companyId','firstName','lastName','position','phoneLandline','phoneMobile','eMail','salutation','salutationForm','defaultAddress','defaultAddressId'],Projects:['companyId','number','name','status','projectStatus','actualFinishDate','plannedFinishDate'],Documents:['companyId','projectId','number','date','currency','documentType','documentStatusEntity','netValue','createdFromId'],PlannedRevenues:['companyId','projectId','description','interval','startDate','endDate','dueMonth','dueDay','invoiceDate','currency','status','netTotal','estimations'],ContactHistories:['companyId','projectId','contactPersonId','userId','reason','content','contactOn','nextContactDate','contactHistoryChannel','contactHistoryStatus','syncId','responsibleUserIds','isReminder','recipientEmailAddress']};
+  const keys={Companies:['name','industrialSector','description','homepage','debitorNumber','subsystems','companyTypes','responsibleUsers','defaultAddress','addresses','customFields'],ContactPersons:['companyId','firstName','lastName','position','phoneLandline','phoneMobile','eMail','salutation','salutationForm','defaultAddress','defaultAddressId'],Projects:['companyId','number','name','status','projectStatus','actualFinishDate','plannedFinishDate','projectTemplateId'],Documents:['companyId','projectId','number','date','currency','documentType','documentStatusEntity','netValue','createdFromId'],PlannedRevenues:['companyId','projectId','description','interval','startDate','endDate','dueMonth','dueDay','invoiceDate','currency','status','netTotal','estimations'],ContactHistories:['companyId','projectId','contactPersonId','userId','reason','content','contactOn','nextContactDate','contactHistoryChannel','contactHistoryStatus','syncId','responsibleUserIds','isReminder','recipientEmailAddress']};
   const row=salesPick_(raw,['id','updatedOn',...keys[entity]]);
   if(entity==='Companies'){
     const address=a=>a?salesPick_(a,['id','updatedOn','street','houseNumber','zipCode','city','country','description','standardForDocumentType','website']):null;
@@ -1620,7 +1626,7 @@ function salesBulkSelect_(entity,raw){
 }
 function salesBulkSummary_(run){
   const task=run.tasks[run.cursor],e=run.entities.Companies;
-  return {id:run.id,engine:2,kind:run.kind||'sync',revision:run.revision,state:run.state,paused:!!run.paused,background:!run.paused&&run.state==='running',pauseRequested:salesWorkerProps_().getProperty('SALES_SYNC_PAUSE')===run.id,mode:run.kind==='editions'?'Ausgaben aus Firebase verknüpfen':run.full?'Einmaliger Erstimport':'Änderungsabgleich',done:run.done,total:run.tasks.length,current:task?.label||'',stage:task?.stage||'',updatedAt:run.updatedAt,heartbeat:run.heartbeat||null,stats:run.stats,errors:run.errors.concat(run.blockedMessage?[{label:'Lauf angehalten · Abschnitt wird beim Fortsetzen erneut gelesen',message:run.blockedMessage}]:[]),coverage:run.coverage||[],notices:run.notices||[],note:run.note||'',discovery:{count:run.companyIds.length,total:run.stats.hqCompanies??null,pages:e?.pages||0,complete:!!e?.complete},reads:SALES_BULK_ENTITIES.map(entity=>({label:SALES_BULK_LABELS[entity],count:run.entities[entity]?.seen||0,changed:run.entities[entity]?.changed||0,removed:run.entities[entity]?.removed||0,complete:!!run.entities[entity]?.complete,mode:run.kind==='editions'?'Vorhandener Firebase-Bestand':run.entities[entity]?.full?'Einmaliger Erstimport':'Änderungen seit letztem Abgleich'}))};
+  return {id:run.id,engine:2,kind:run.kind||'sync',revision:run.revision,state:run.state,paused:!!run.paused,background:!run.paused&&run.state==='running',pauseRequested:salesWorkerProps_().getProperty('SALES_SYNC_PAUSE')===run.id,mode:run.kind==='editions'?'Ausgaben aus Firebase verknüpfen':run.full?'Einmaliger Erstimport':'Änderungsabgleich',done:run.done,total:run.tasks.length,current:task?.label||'',stage:task?.stage||'',updatedAt:run.updatedAt,heartbeat:run.heartbeat||null,stats:run.stats,errors:run.errors.concat(run.blockedMessage?[{label:'Lauf angehalten · Abschnitt wird beim Fortsetzen erneut gelesen',message:run.blockedMessage}]:[]),coverage:run.coverage||[],notices:run.notices||[],note:run.note||'',firebaseReads:run.firebaseReads||0,nightly:!!run.nightly,nightReads:run.nightReads||0,budgetPaused:!!run.budgetPaused,discovery:{count:run.companyIds.length,total:run.stats.hqCompanies??null,pages:e?.pages||0,complete:!!e?.complete},reads:SALES_BULK_ENTITIES.map(entity=>({label:SALES_BULK_LABELS[entity],count:run.entities[entity]?.seen||0,changed:run.entities[entity]?.changed||0,removed:run.entities[entity]?.removed||0,complete:!!run.entities[entity]?.complete,mode:run.kind==='editions'?'Vorhandener Firebase-Bestand':run.entities[entity]?.full?'Einmaliger Erstimport':'Änderungen seit letztem Abgleich'}))};
 }
 function salesBulkPrepare_(old){
   return salesDeltaPrepare_(old);
@@ -1727,7 +1733,9 @@ function salesBulkEdition_(run,task,cached){
   const docs=(cached?cached.docs:salesBulkRows_(run,'Documents','projectBucket',salesBulkBucket_(e.projectId),[e.projectId])).filter(d=>String(d.projectId)===String(e.projectId)&&!hiddenCompanies.has(String(d.companyId))),excluded=new Set(e.excludedDocumentIds||[]),b=salesBelegs_(docs.filter(d=>!excluded.has(String(d.id))));
   const excludedDocuments=docs.filter(d=>excluded.has(String(d.id))).map(d=>({id:String(d.id),number:d.number||''}));excludedDocuments.forEach(d=>b.issues.push({id:d.id,reason:'Mehrere Ausgaben / Zuordnung ungeklärt: aus Summe ausgeschlossen'}));
   const companyIds=Array.from(new Set(docs.filter(d=>['Invoice','CreditNote'].includes(d.documentType)&&d.companyId).map(d=>String(d.companyId))));
-  salesWrite_('sales_editions/'+e.id,{...e,projectName:p.row.name,cacheLinkPending:false,documents:b.accepted,excludedDocuments,ignored:b.ignored,issues:b.issues,complete:b.issues.length===0,companyIds,loadedAt:salesNow_()});run.stats.editions++;return true;
+  // r48: planned revenues of the issue project count as booked ("geplant"), shown apart from invoices.
+  const plans=(cached?(cached.plans||[]):salesBulkRows_(run,'PlannedRevenues','projectBucket',salesBulkBucket_(e.projectId),[e.projectId])).filter(r=>String(r.projectId)===String(e.projectId)&&r.companyId&&!hiddenCompanies.has(String(r.companyId))).map(r=>{const v=salesPlannedRevenue_(r);return {id:v.id,companyId:String(r.companyId),cents:v.netCents||0,description:v.description,status:v.status};});
+  salesWrite_('sales_editions/'+e.id,{...e,projectName:p.row.name,cacheLinkPending:false,documents:b.accepted,excludedDocuments,ignored:b.ignored,issues:b.issues,complete:b.issues.length===0,companyIds,plans,loadedAt:salesNow_()});run.stats.editions++;return true;
 }
 function salesBulkUnassigned_(run,task){
   const entity=task.id==='contacts'?'ContactPersons':'ContactHistories',known=new Set(run.companyIds),rows=[];
@@ -1793,6 +1801,7 @@ function salesBulkStepWork_(run){
   else if(task.kind==='bulkRead')done=salesBulkRead_(run,task);
   else if(task.kind==='scopeScan')done=salesScopeScan_(run,task);
   else if(task.kind==='scopeApply')done=salesScopeApply_(run,task);
+  else if(task.kind==='editionDiscover')done=typeof salesEditionDiscover_==='function'?salesEditionDiscover_(run,task):true;
   else if(task.kind==='bulkPlan'){run.tasks.push(...run.dirtyProjects.map(id=>({kind:'bulkProject',id,label:'Projektübersichten aus Firebase bilden · Gruppe '+id})),{kind:'bulkCompanyPlan',label:'Kundenübersichten vorbereiten'});done=true;}
   else if(task.kind==='bulkProject')done=salesBulkProject_(run,task);
   else if(task.kind==='bulkCompanyPlan'){
@@ -1815,6 +1824,7 @@ function salesBulkStepWork_(run){
   else if(task.kind==='bulkAudit')done=salesBulkAudit_(run);
   else throw new Error('Unbekannter Sammelabschnitt.');
   if(done){task.finished=true;run.done++;run.cursor++;}run.revision++;run.updatedAt=salesNow_();
+  if(typeof salesReadsTake_==='function'){const n=salesReadsTake_();run.firebaseReads=(run.firebaseReads||0)+n;if(run.nightly)run.nightReads=(run.nightReads||0)+n;}
   if(run.cursor>=run.tasks.length)run.state=run.errors.length?'completedWithErrors':'completed';run.inFlight=null;salesWrite_('sales_meta/sync',run);return writeBoundary;
 }
 
@@ -1863,6 +1873,8 @@ function salesDeltaPrepare_(old){
   // A first import reads every company with its subsystems anyway and needs no extra pass.
   if(!full&&salesScopeDoc_()?.version!==SALES_SCOPE_VERSION)tasks.push({kind:'scopeScan',label:'Unternehmen einmalig auf das Subsystem „'+SALES_SCOPE_SUBSYSTEM+'“ prüfen'});
   tasks.push({kind:'scopeApply',label:'Kunden außerhalb des Subsystems „'+SALES_SCOPE_SUBSYSTEM+'“ ausblenden'});
+  // r48: new, renamed and deleted magazine issues from HQ before the issues are linked.
+  tasks.push({kind:'editionDiscover',label:'Neue Magazinausgaben aus HQ erkennen'});
   tasks.push({kind:'bulkPlan',label:'Geänderte Kundenakten zuordnen'});
   return run;
 }
@@ -2127,7 +2139,7 @@ function salesDeltaResolvePlan_(run){
   Object.assign(run,nextRun);
 }
 function salesDeltaEditionTasks_(run,onlyPending){
-  const byBucket={};for(const e of salesV1Editions_().filter(e=>e.syncEnabled!==false)){
+  const byBucket={};for(const e of salesV1Editions_().filter(e=>e.syncEnabled!==false&&!e.hqReview)){
     if(!onlyPending&&e.loadedAt&&!e.cacheLinkPending&&!run.full&&!(run.changedProjectIds||[]).includes(String(e.projectId)))continue;
     if(onlyPending&&e.loadedAt&&!e.cacheLinkPending)continue;
     const bucket=salesBulkBucket_(e.projectId);(byBucket[bucket]||(byBucket[bucket]=[])).push(e.id);
@@ -2137,8 +2149,8 @@ function salesDeltaEditionTasks_(run,onlyPending){
 function salesDeltaEditions_(run,task){
   const editions=task.editionIds.map(id=>salesRead_('sales_editions/'+salesKey_(id)));
   if(editions.some(e=>!e))throw new Error('Ausgabenzuordnung fehlt.');
-  const paths=editions.map(e=>salesBulkCollection_('Projects')+'/'+e.projectId),projects=salesBulkGet_(paths),docs=salesBulkRows_(run,'Documents','projectBucket',task.id,editions.map(e=>e.projectId));
-  for(const e of editions){salesBulkEdition_(run,{id:e.id}, {edition:e,project:projects[salesBulkCollection_('Projects')+'/'+e.projectId],docs});}return true;
+  const paths=editions.map(e=>salesBulkCollection_('Projects')+'/'+e.projectId),projects=salesBulkGet_(paths),docs=salesBulkRows_(run,'Documents','projectBucket',task.id,editions.map(e=>e.projectId)),plans=salesBulkRows_(run,'PlannedRevenues','projectBucket',task.id,editions.map(e=>e.projectId));
+  for(const e of editions){salesBulkEdition_(run,{id:e.id}, {edition:e,project:projects[salesBulkCollection_('Projects')+'/'+e.projectId],docs,plans});}return true;
 }
 function startSalesEditionRefresh(){
   salesUser_(true);return salesLock_(()=>{
@@ -2224,7 +2236,7 @@ function salesDeltaAudit_(run){
  * failing is recorded and skipped where that is safe, so the rest of the sync still finishes. */
 const SALES_SYNC_RETRY_MINUTES=[2,5,10,15,30,60];
 // Optional checks give up sooner; their open work is simply repeated by the next sync.
-const SALES_SYNC_OPTIONAL_TASKS=['deltaProbe','deltaMissing','catalog','verifyJobs','deltaEditions','bulkKeys'];
+const SALES_SYNC_OPTIONAL_TASKS=['deltaProbe','deltaMissing','catalog','verifyJobs','deltaEditions','bulkKeys','editionDiscover'];
 var salesWorkerRetriesLeftValue_=0;
 function salesWorkerRetriesLeft_(){return salesWorkerRetriesLeftValue_;}
 function salesWorkerProps_(){return PropertiesService.getScriptProperties();}
@@ -2321,7 +2333,7 @@ function salesBulkStart_(){
   salesUser_(true);return salesLock_(()=>{
     salesAssertPrivate_();salesWorkerEnsure_();const old=salesRead_('sales_meta/sync');
     const run=old?.engine===2&&old.state==='running'?old:salesBulkPrepare_(old);
-    run.paused=false;run.blockedMessage='';run.inFlight=null;run.statusPublishedAt=null;run.revision++;run.updatedAt=salesNow_();salesWorkerProps_().setProperty('SALES_SYNC_PAUSE','');
+    run.paused=false;run.blockedMessage='';run.inFlight=null;run.statusPublishedAt=null;run.nightly=false;run.budgetPaused=false;run.revision++;run.updatedAt=salesNow_();salesWorkerProps_().setProperty('SALES_SYNC_PAUSE','');
     const legacy=salesRead_('sales_meta/import');if(legacy?.state==='running'){legacy.state='superseded';salesWrite_('sales_meta/import',legacy);}
     salesWrite_('sales_meta/sync',run);return salesBulkSummary_(run);
   });
@@ -2361,6 +2373,7 @@ function salesSyncWorker_(event){
         salesWorkerRetriesLeftValue_=Math.max(0,salesWorkerRetryLimit_(task,null)-tried);
         writeBoundary=salesBulkStep_(run);salesWorkerRetriesLeftValue_=0;
         if(previous)salesWorkerRecovered_(run,previous,retryKey);
+        if(salesNightlyOverLimit_(run)){salesNightlyHold_(run);salesWorkerStop_();return;}
       }catch(e){
         salesWorkerRetriesLeftValue_=0;
         if(salesWorkerTransient_(e)&&salesWorkerRetry_(retryKey,run.id,task,e))return;
@@ -2386,11 +2399,275 @@ function salesSyncWorker_(event){
     throw e;
   }finally{salesWorkerRetriesLeftValue_=0;if(typeof salesAuthRequest_!=='undefined')salesAuthRequest_=null;}
 }
+/** r48: nightly HQ sync at 2 o'clock (Europe/Berlin). A nightly run pauses once it has used about
+ * SALES_NIGHTLY_READ_LIMIT Firebase reads and continues the following night, so the daily quota stays
+ * available for working in the app. Counted reads are an estimate (one per document read). */
+const SALES_NIGHTLY_READ_LIMIT=40000;
+const SALES_NIGHTLY_HOUR=2;
+function salesNightlyOverLimit_(run){return !!run&&run.nightly===true&&run.state==='running'&&(run.nightReads||0)>=SALES_NIGHTLY_READ_LIMIT;}
+function salesNightlyHold_(run){
+  run.paused=true;run.budgetPaused=true;run.inFlight=null;run.revision++;run.updatedAt=salesNow_();
+  run.blockedMessage='Nachtlauf hat die Lesegrenze von '+SALES_NIGHTLY_READ_LIMIT.toLocaleString('de-DE')+' Firebase-Lesezugriffen erreicht ('+(run.nightReads||0).toLocaleString('de-DE')+'). Er setzt in der nächsten Nacht um '+SALES_NIGHTLY_HOUR+' Uhr automatisch fort. Über „HQ-Sync fortsetzen“ kann er auch sofort weiterlaufen.';
+  salesWrite_('sales_meta/sync',run);
+}
+function salesNightlyEnabled_(){
+  const id=salesWorkerProps_().getProperty('SALES_NIGHTLY_TRIGGER');if(!id)return false;
+  try{return ScriptApp.getProjectTriggers().some(t=>t.getUniqueId()===id&&t.getHandlerFunction()==='salesNightlySync_');}catch(_){return true;}
+}
+function getSalesNightlySync(){salesUser_(true);return {enabled:salesNightlyEnabled_(),hour:SALES_NIGHTLY_HOUR,limit:SALES_NIGHTLY_READ_LIMIT};}
+function setupSalesNightlySync(){
+  salesUser_(true);return salesLock_(()=>{
+    const p=salesWorkerProps_(),email=String(Session.getEffectiveUser().getEmail()||'').trim().toLowerCase();
+    if(!email||p.getProperty('SALES_SYNC_EXECUTOR')!==email)throw new Error('Hintergrundlauf noch nicht freigegeben. In Apps Script einmal setupSalesSyncWorker ausführen und Google-Berechtigung bestätigen.');
+    ScriptApp.getProjectTriggers().filter(t=>t.getHandlerFunction()==='salesNightlySync_').forEach(t=>ScriptApp.deleteTrigger(t));
+    const trigger=ScriptApp.newTrigger('salesNightlySync_').timeBased().atHour(SALES_NIGHTLY_HOUR).nearMinute(0).everyDays(1).inTimezone('Europe/Berlin').create();
+    p.setProperty('SALES_NIGHTLY_TRIGGER',trigger.getUniqueId());
+    return {enabled:true,hour:SALES_NIGHTLY_HOUR,limit:SALES_NIGHTLY_READ_LIMIT,message:'Nachtlauf eingerichtet: jede Nacht gegen '+SALES_NIGHTLY_HOUR+' Uhr. Er pausiert bei '+SALES_NIGHTLY_READ_LIMIT.toLocaleString('de-DE')+' Firebase-Lesezugriffen bis zur nächsten Nacht.'};
+  });
+}
+function stopSalesNightlySync(){
+  salesUser_(true);return salesLock_(()=>{
+    ScriptApp.getProjectTriggers().filter(t=>t.getHandlerFunction()==='salesNightlySync_').forEach(t=>ScriptApp.deleteTrigger(t));
+    salesWorkerProps_().setProperty('SALES_NIGHTLY_TRIGGER','');
+    return {enabled:false,hour:SALES_NIGHTLY_HOUR,limit:SALES_NIGHTLY_READ_LIMIT,message:'Nachtlauf ausgeschaltet. Der HQ-Abgleich startet wieder nur per Klick.'};
+  });
+}
+/** Trigger entry. Starts a new change sync, or continues a run that the read limit paused the night before.
+ * A run that is paused for another reason (an error or a manual stop) waits for the admin. */
+function salesNightlySync_(event){
+  const p=salesWorkerProps_(),owner=p.getProperty('SALES_SYNC_EXECUTOR'),admin=String(p.getProperty('SALES_ADMIN_EMAIL')||SALES.admin).trim().toLowerCase();
+  if(!event?.triggerUid||String(event.triggerUid)!==p.getProperty('SALES_NIGHTLY_TRIGGER')||String(Session.getEffectiveUser().getEmail()||'').toLowerCase()!==owner||p.getProperty('SALES_SYNC_ADMIN')!==admin)throw new Error('Nachtlauf nicht autorisiert.');
+  if(typeof salesAuthEnabled_==='function'&&salesAuthEnabled_()){const cfg=salesAuthConfig_();salesAuthRequest_={user:salesAuthPrincipal_({uid:cfg.ownerUid,email:cfg.ownerEmail}),worker:true};}
+  try{
+    return salesLock_(()=>{
+      salesAssertPrivate_();const old=salesRead_('sales_meta/sync');let run;
+      if(old?.engine===2&&old.state==='running'){
+        if(!old.paused)return 'running';
+        if(!old.budgetPaused)return 'waiting-for-admin';
+        run=old;run.paused=false;run.budgetPaused=false;run.blockedMessage='';run.inFlight=null;
+      }else run=salesBulkPrepare_(old);
+      run.nightly=true;run.nightReads=0;run.nightStartedAt=salesNow_();run.revision++;run.updatedAt=salesNow_();
+      salesWorkerEnsure_();p.setProperty('SALES_SYNC_PAUSE','');salesWrite_('sales_meta/sync',run);return 'started';
+    });
+  }finally{if(typeof salesAuthRequest_!=='undefined')salesAuthRequest_=null;}
+}
+
 function salesWorkerPrivate_(){
   const c=salesContext_();for(const col of [...SALES_BULK_ENTITIES.map(salesBulkCollection_),'sales_projectviews']){const r=UrlFetchApp.fetch(pilotUrl_(c.project,col+'/security-probe'),{method:'get',muteHttpExceptions:true,followRedirects:false});const code=r.getResponseCode();
     // Quota or server faults say nothing about the protection: retry later instead of skipping a section (r42.3).
     if(code===429||code>=500)throw new Error('Firestore HTTP '+code+' bei Schutzprüfung.');
     if(![401,403].includes(code))throw new Error('Firestore-Schutz für den Sammelimport fehlt.');}
+}
+
+/** r48: Magazine issues come from HQ by themselves. An HQ project is an issue when it uses the project
+ * template "Medienhaus" and is named "NAME Ausgabe #N". Per magazine the first issue that was imported by
+ * hand is the first one in the app; earlier issues are never taken. Unclear cases are decided by the admin
+ * under "Meine Änderungen". Everything here reads HQ only; nothing is written to HQ. */
+const SALES_EDITION_TEMPLATE='Medienhaus';
+const SALES_EDITION_AUTO_VERSION=1;
+const SALES_EDITION_AUTO_PATH='sales_meta/edition_auto';
+const SALES_EDITION_DELETE_CHECKS=20;
+
+function salesEditionParse_(name){
+  const m=/^\s*(.+?)\s+Ausgabe\s*#\s*0*(\d{1,6})\s*$/i.exec(String(name||''));
+  return m&&Number(m[2])>0?{magazine:m[1].trim(),issue:Number(m[2])}:null;
+}
+function salesEditionMagKey_(name){return String(name||'').trim().toLocaleLowerCase('de');}
+function salesEditionHqKey_(e){return salesEditionMagKey_(salesEditionParse_(e.projectName)?.magazine||e.magazine);}
+function salesEditionAutoDoc_(){
+  const d=salesRead_(SALES_EDITION_AUTO_PATH)||{};
+  return {version:d.version||0,templateId:d.templateId||null,activatedAt:d.activatedAt||null,starts:d.starts||{},proposals:d.proposals||[],ignored:d.ignored||[],ignoredMagazines:d.ignoredMagazines||[],notices:d.notices||[],updatedAt:d.updatedAt||null};
+}
+function salesEditionAutoSave_(doc){doc.updatedAt=salesNow_();doc.notices=doc.notices.slice(-50);doc.proposals=doc.proposals.slice(-100);salesWrite_(SALES_EDITION_AUTO_PATH,doc);}
+function salesEditionNotice_(doc,text){doc.notices.push({id:Utilities.getUuid(),at:salesNow_(),text});}
+function salesEditionPropose_(doc,proposal){
+  // One open proposal per HQ project (or per new magazine); a newer finding replaces the older one.
+  const key=proposal.kind==='magazine'?'magazine:'+salesEditionMagKey_(proposal.magazine):'project:'+proposal.projectId;
+  doc.proposals=doc.proposals.filter(p=>p.key!==key);doc.proposals.push({id:Utilities.getUuid(),key,at:salesNow_(),...proposal});
+}
+
+/** The HQ template "Medienhaus" is looked up by name once and then kept. */
+function salesEditionTemplateId_(){
+  // Few templates exist: one page is enough and avoids paging rules that HQ documents differently per list.
+  const r=salesHqGet_('/v2/ProjectTemplates?$top=200&$skip=0&orderby=id'),rows=Array.isArray(r.data)?r.data:r.data?.data||r.data?.value||[],hits=rows.filter(t=>String(t.name||'').trim().toLocaleLowerCase('de')===SALES_EDITION_TEMPLATE.toLocaleLowerCase('de'));
+  if(hits.length!==1)throw new Error('HQ-Projektvorlage „'+SALES_EDITION_TEMPLATE+'“ '+(hits.length?'mehrfach':'nicht')+' gefunden. Neue Ausgaben werden erst nach Klärung automatisch übernommen.');
+  return String(salesId_(hits[0].id));
+}
+/** First activation: every HQ project of the template, read once (a few pages). */
+function salesEditionTemplateProjects_(templateId){
+  const started=Date.now();
+  try{return salesCollect_('Projects','projectTemplateId eq '+salesId_(templateId),started);}
+  catch(e){
+    if(e.hqHttpStatus!==400)throw e;
+    // HQ refused the template filter: read the issue-like names and check the template on each row.
+    return salesCollect_('Projects',"substringof('Ausgabe',name)",started).filter(p=>String(p.projectTemplateId)===String(templateId));
+  }
+}
+function salesEditionDefaults_(){return {targetCents:null,adDeadline:'',printDate:'',releaseDate:'',revision:0};}
+function salesEditionNew_(row,magazine,issue,source){
+  const id='project-'+salesId_(row.id);
+  return {id,magazine,issue,projectId:String(row.id),projectNumber:String(row.number||''),projectName:row.name||'',companyIds:[],companies:[],documents:[],complete:false,settings:salesEditionDefaults_(),changes:[],excludedDocumentIds:[],cacheLinkPending:true,syncEnabled:true,autoAddedAt:salesNow_(),source};
+}
+/** An issue waiting for an admin decision keeps its last data and is not linked again until then. */
+function salesEditionHold_(edition){if(!edition.hqReview)salesWrite_('sales_editions/'+edition.id,{...edition,hqReview:true});}
+function salesEditionRemove_(edition){
+  salesBulkRest_('commit',{writes:[{delete:salesBulkName_('sales_editions/'+salesKey_(edition.id))}]});
+  for(const key of ['sales_meta/lean_editions','sales_meta/lean_bookings']){const old=salesRead_(key);if(old){const rows=old.rows.filter(x=>x.id!==edition.id);if(rows.length!==old.rows.length)salesWrite_(key,{rows});}}
+  const prefs=salesRead_('sales_meta/preferences');if(prefs?.currentEditionId===edition.id)salesWrite_('sales_meta/preferences',{...prefs,currentEditionId:''});
+}
+
+/** Applies HQ project rows to the editions. initial=true only for the one-time activation scan. */
+function salesEditionApply_(doc,rows,initial){
+  const editions=salesV1Editions_(),byProject=new Map(editions.map(e=>[String(e.projectId),e])),byKey=new Map();
+  // Keys follow the HQ project name ("COBURGER" in "COBURGER Ausgabe #70"); the app keeps the magazine label
+  // that was chosen by hand, and new issues of the same HQ magazine get that label too.
+  const display={};
+  for(const e of editions){const k=salesEditionHqKey_(e);byKey.set(k+'#'+Number(e.issue),e);if(!display[k])display[k]=e.magazine;}
+  const result={added:0,renamed:0,proposed:0},newMagazines={};
+  const ignored=new Set(doc.ignored.map(String)),ignoredMagazines=new Set(doc.ignoredMagazines);
+  for(const row of rows.slice().sort((a,b)=>Number(a.id)-Number(b.id))){
+    const projectId=String(row.id);if(ignored.has(projectId))continue;
+    if(String(row.projectTemplateId)!==String(doc.templateId))continue;
+    const parsed=salesEditionParse_(row.name),existing=byProject.get(projectId);
+    if(existing){
+      if(!parsed){salesEditionHold_(existing);salesEditionPropose_(doc,{kind:'renamed',projectId,projectNumber:String(row.number||''),projectName:row.name||'',editionId:existing.id,magazine:existing.magazine,issue:existing.issue,reason:'HQ-Projekt wurde umbenannt und passt nicht mehr zum Muster „NAME Ausgabe #N“. Bisher: '+existing.magazine+' #'+existing.issue+'.'});result.proposed++;continue;}
+      const k=salesEditionMagKey_(parsed.magazine),oldKey=salesEditionHqKey_(existing),same=k===oldKey&&Number(parsed.issue)===Number(existing.issue);
+      if(same){
+        if(existing.hqReview||existing.projectName!==row.name||String(existing.projectNumber)!==String(row.number||'')){
+          doc.proposals=doc.proposals.filter(p=>p.key!=='project:'+projectId);
+          // Name spelling or project number changed only: keep the issue, follow HQ.
+          const next={...existing,projectName:row.name||'',projectNumber:String(row.number||''),cacheLinkPending:true,hqReview:false};salesWrite_('sales_editions/'+existing.id,next);byProject.set(projectId,next);
+        }
+        continue;
+      }
+      const other=byKey.get(k+'#'+parsed.issue);
+      if(other&&other.id!==existing.id){salesEditionHold_(existing);salesEditionPropose_(doc,{kind:'conflict',projectId,projectNumber:String(row.number||''),projectName:row.name||'',editionId:existing.id,magazine:parsed.magazine,issue:parsed.issue,reason:'HQ-Projekt wurde umbenannt; '+parsed.magazine+' #'+parsed.issue+' gehört in der App schon zu einem anderen HQ-Projekt ('+(other.projectNumber||other.projectId)+').'});result.proposed++;continue;}
+      const magazine=k===oldKey?existing.magazine:display[k]||parsed.magazine,next={...existing,magazine,issue:parsed.issue,projectName:row.name||'',projectNumber:String(row.number||''),cacheLinkPending:true,hqReview:false};doc.proposals=doc.proposals.filter(p=>p.key!=='project:'+projectId);
+      byKey.delete(oldKey+'#'+Number(existing.issue));byKey.set(k+'#'+parsed.issue,next);byProject.set(projectId,next);
+      salesWrite_('sales_editions/'+existing.id,next);salesEditionNotice_(doc,'Umbenannt in HQ: '+existing.magazine+' #'+existing.issue+' heißt jetzt '+magazine+' #'+parsed.issue+'.');result.renamed++;continue;
+    }
+    if(!parsed){salesEditionPropose_(doc,{kind:'name',projectId,projectNumber:String(row.number||''),projectName:row.name||'',reason:'Projekt mit Vorlage „'+SALES_EDITION_TEMPLATE+'“, der Name passt aber nicht zum Muster „NAME Ausgabe #N“.'});result.proposed++;continue;}
+    const k=salesEditionMagKey_(parsed.magazine);if(ignoredMagazines.has(k))continue;
+    if(doc.starts[k]===undefined){
+      // At activation a magazine that was never imported by hand is only proposed. Later a new magazine starts by itself.
+      if(initial){(newMagazines[k]||(newMagazines[k]={magazine:parsed.magazine,projects:[]})).projects.push({projectId,projectNumber:String(row.number||''),projectName:row.name||'',issue:parsed.issue});continue;}
+      doc.starts[k]=parsed.issue;display[k]=parsed.magazine;salesEditionNotice_(doc,'Neues Magazin aus HQ: '+parsed.magazine+' ab Ausgabe #'+parsed.issue+'.');
+    }
+    if(parsed.issue<doc.starts[k])continue;
+    const taken=byKey.get(k+'#'+parsed.issue);
+    if(taken){salesEditionPropose_(doc,{kind:'conflict',projectId,projectNumber:String(row.number||''),projectName:row.name||'',magazine:parsed.magazine,issue:parsed.issue,reason:(display[k]||parsed.magazine)+' #'+parsed.issue+' gehört in der App schon zu einem anderen HQ-Projekt ('+(taken.projectNumber||taken.projectId)+').'});result.proposed++;continue;}
+    const edition=salesEditionNew_(row,display[k]||parsed.magazine,parsed.issue,initial?'hq-activation':'hq-auto');
+    salesWrite_('sales_editions/'+edition.id,edition);byKey.set(k+'#'+parsed.issue,edition);byProject.set(projectId,edition);
+    doc.proposals=doc.proposals.filter(p=>p.key!=='project:'+projectId);
+    if(!initial)salesEditionNotice_(doc,'Neu aus HQ: '+edition.magazine+' #'+edition.issue+'.');result.added++;
+  }
+  for(const m of Object.values(newMagazines)){
+    m.projects.sort((a,b)=>a.issue-b.issue);
+    salesEditionPropose_(doc,{kind:'magazine',magazine:m.magazine,projects:m.projects.slice(0,200),reason:'Magazin „'+m.magazine+'“ wurde bisher nicht von Hand importiert. In HQ gibt es '+m.projects.length+' Ausgaben (#'+m.projects[0].issue+' bis #'+m.projects[m.projects.length-1].issue+').'});result.proposed++;
+  }
+  return result;
+}
+
+/** Sync section: recognise new, renamed and deleted issue projects. Uses only projects this sync already read,
+ * plus one template scan on first activation and single HQ checks for issues whose project disappeared. */
+function salesEditionDiscover_(run,task){
+  const doc=salesEditionAutoDoc_();
+  if(!doc.templateId)doc.templateId=salesEditionTemplateId_();
+  let result,initial=false;
+  if(doc.version!==SALES_EDITION_AUTO_VERSION){
+    initial=true;
+    // The first issue imported by hand per magazine is the first one in the app.
+    for(const e of salesV1Editions_()){const k=salesEditionHqKey_(e);if(doc.starts[k]===undefined||Number(e.issue)<doc.starts[k])doc.starts[k]=Number(e.issue);}
+    result=salesEditionApply_(doc,salesEditionTemplateProjects_(doc.templateId),true);
+    for(const e of salesV1Editions_())if(e.syncEnabled!==false&&e.loadedAt&&!e.cacheLinkPending)salesWrite_('sales_editions/'+e.id,{...e,cacheLinkPending:true});
+    doc.version=SALES_EDITION_AUTO_VERSION;doc.activatedAt=salesNow_();
+  }else{
+    const m=run.entities?.Projects,ids=(m?.touchedIds||[]).map(String);
+    const raw=ids.length?salesBulkGet_(ids.map(id=>salesBulkCollection_('Projects')+'/'+id)):{};
+    const rows=Object.values(raw).filter(v=>v&&v.generation===m.generation&&v.row).map(v=>v.row);
+    result=salesEditionApply_(doc,rows,false);
+  }
+  result.removed=salesEditionDeleted_(run,doc);
+  salesEditionAutoSave_(doc);
+  const parts=[];if(initial)parts.push('Erste Prüfung aller HQ-Projekte mit Vorlage „'+SALES_EDITION_TEMPLATE+'“');
+  if(result.added)parts.push(result.added+' Ausgaben neu übernommen');if(result.renamed)parts.push(result.renamed+' umbenannt');if(result.removed)parts.push(result.removed+' in HQ gelöscht und entfernt');if(result.proposed)parts.push(result.proposed+' Vorschläge unter „Meine Änderungen“');
+  if(parts.length)run.notices=(run.notices||[]).concat({label:'Magazinausgaben aus HQ',message:parts.join(' · ')+'.'}).slice(-50);
+  run.stats.autoEditions=(run.stats.autoEditions||0)+result.added;
+  return true;
+}
+/** Issues whose HQ project is no longer known are confirmed one by one (404) before they leave the app. */
+function salesEditionDeleted_(run,doc){
+  const m=run.entities?.Projects;if(run.full||!m||!Array.isArray(m.knownIds)||!m.knownIds.length)return 0;
+  const known=new Set(m.knownIds.map(String));let removed=0,checked=0;
+  for(const e of salesV1Editions_()){
+    if(!e.projectId||known.has(String(e.projectId)))continue;
+    if(checked>=SALES_EDITION_DELETE_CHECKS)break;checked++;
+    try{salesOne_('Projects',e.projectId);continue;}catch(err){if(!/HTTP 404/.test(err.message||''))throw err;}
+    salesEditionRemove_(e);removed++;
+    salesEditionNotice_(doc,'In HQ gelöscht: '+e.magazine+' #'+e.issue+' (Projekt '+(e.projectNumber||e.projectId)+') wurde aus der App entfernt.');
+  }
+  return removed;
+}
+
+/** Admin view and decisions under "Meine Änderungen". */
+function salesEditionReviewItems_(user){
+  if(!user?.admin)return [];
+  const doc=salesRead_(SALES_EDITION_AUTO_PATH);if(!doc)return [];
+  return (doc.proposals||[]).map(p=>({...p,edition:true,updatedAt:p.at})).concat((doc.notices||[]).map(n=>({id:n.id,edition:true,kind:'notice',reason:n.text,updatedAt:n.at})));
+}
+function decideSalesEditionProposal(input){
+  const user=salesUser_(true);
+  return salesLock_(()=>{
+    salesAssertPrivate_();
+    if(salesRead_('sales_meta/sync')?.state==='running'&&!salesRead_('sales_meta/sync')?.paused)throw new Error('Bitte warten, bis der laufende HQ-Abgleich fertig ist.');
+    const doc=salesEditionAutoDoc_(),id=salesKey_(input?.id),decision=input?.decision;
+    if(decision==='seen'){const before=doc.notices.length;doc.notices=doc.notices.filter(n=>n.id!==id);if(before===doc.notices.length)throw new Error('Hinweis nicht mehr vorhanden. Bitte neu laden.');salesEditionAutoSave_(doc);return {message:'Hinweis erledigt.'};}
+    const p=doc.proposals.find(x=>x.id===id);if(!p)throw new Error('Vorschlag nicht mehr vorhanden. Bitte neu laden.');
+    if(!['accept','ignore'].includes(decision))throw new Error('Unbekannte Entscheidung.');
+    let message;
+    if(decision==='ignore'){
+      if(p.kind==='magazine')doc.ignoredMagazines.push(salesEditionMagKey_(p.magazine));else if(p.projectId&&!doc.ignored.includes(String(p.projectId)))doc.ignored.push(String(p.projectId));
+      message=p.kind==='magazine'?'Magazin „'+p.magazine+'“ wird nicht übernommen.':'HQ-Projekt wird nicht als Ausgabe übernommen.';
+    }else if(p.kind==='magazine'){
+      const k=salesEditionMagKey_(p.magazine),from=Number(input.fromIssue||p.projects[0]?.issue);
+      if(!Number.isSafeInteger(from)||from<1)throw new Error('Bitte eine gültige erste Ausgabennummer eingeben.');
+      doc.starts[k]=from;let added=0;
+      for(const x of p.projects.filter(x=>x.issue>=from)){try{saveSalesEditionConfig({magazine:p.magazine,issue:x.issue,projectId:x.projectId});added++;}catch(e){salesEditionNotice_(doc,p.magazine+' #'+x.issue+' nicht übernommen: '+e.message);}}
+      message=added+' Ausgaben von „'+p.magazine+'“ ab #'+from+' übernommen. Rechnungen folgen mit dem nächsten HQ-Abgleich.';
+    }else{
+      const magazine=salesText_(input.magazine||p.magazine||'',80,true),issue=Number(input.issue||p.issue);
+      if(!Number.isSafeInteger(issue)||issue<1)throw new Error('Bitte eine gültige Ausgabennummer eingeben.');
+      if(p.editionId){
+        const e=salesRead_('sales_editions/'+salesKey_(p.editionId));if(!e)throw new Error('Ausgabe fehlt. Bitte neu laden.');
+        const k=salesEditionMagKey_(magazine);if(salesV1Editions_().some(x=>x.id!==e.id&&salesEditionMagKey_(x.magazine)===k&&Number(x.issue)===issue))throw new Error('Diese Ausgabe gehört schon zu einem anderen HQ-Projekt.');
+        const project=salesOne_('Projects',p.projectId);
+        salesWrite_('sales_editions/'+e.id,{...e,magazine,issue,projectName:project.name||'',projectNumber:String(project.number||''),cacheLinkPending:true,hqReview:false});
+      }else saveSalesEditionConfig({magazine,issue,projectId:p.projectId});
+      const k=salesEditionMagKey_(magazine);if(doc.starts[k]===undefined)doc.starts[k]=issue;
+      message=magazine+' #'+issue+' übernommen. Rechnungen folgen mit dem nächsten HQ-Abgleich.';
+    }
+    doc.proposals=doc.proposals.filter(x=>x.id!==id);salesEditionAutoSave_(doc);
+    return {message};
+  });
+}
+
+/** Which issue is preselected: per magazine the next one whose ad deadline has not passed;
+ * without dates the smallest issue that has no invoices yet. */
+function salesEditionToday_(){
+  try{if(typeof Utilities!=='undefined'&&Utilities.formatDate)return Utilities.formatDate(new Date(),'Europe/Berlin','yyyy-MM-dd');}catch(_){}
+  return new Date().toISOString().slice(0,10);
+}
+function salesEditionCurrent_(editions,today){
+  const groups={};for(const e of editions||[]){if(e.syncEnabled===false)continue;(groups[salesEditionMagKey_(e.magazine)]||(groups[salesEditionMagKey_(e.magazine)]=[])).push(e);}
+  const byMagazine={};let best=null;
+  for(const list of Object.values(groups)){
+    list.sort((a,b)=>Number(a.issue)-Number(b.issue));
+    const dated=list.find(e=>e.settings?.adDeadline&&e.settings.adDeadline>=today);
+    const open=list.find(e=>!e.settings?.adDeadline&&!(e.revenueCents>0)&&!(e.documents||[]).length);
+    const pick=dated||open||list[list.length-1];byMagazine[pick.magazine]=pick.id;
+    if(dated&&(!best||!best.dated||dated.settings.adDeadline<best.e.settings.adDeadline))best={e:dated,dated:true};
+  }
+  return {byMagazine,id:best?.e.id||null};
 }
 
 /** Click-driven read endpoints and shared compact projections. */
@@ -2400,8 +2677,9 @@ function salesLeanFilterRow_(c){
     companyTypes:(c.companyTypes||[]).map(t=>salesPick_(t,['name','number'])),responsibleUsers:(c.responsibleUsers||[]).map(u=>salesPick_(u,['id','userId','firstName','lastName']))};
 }
 function salesLeanBookingRow_(e){
-  const companyRevenue={};for(const d of e.documents||[])companyRevenue[String(d.companyId)]=(companyRevenue[String(d.companyId)]||0)+d.cents;
-  return {...salesLeanEdition_(e),companyRevenue};
+  const companyRevenue={},companyPlannedRevenue={};for(const d of e.documents||[])companyRevenue[String(d.companyId)]=(companyRevenue[String(d.companyId)]||0)+d.cents;
+  for(const p of e.plans||[])companyPlannedRevenue[String(p.companyId)]=(companyPlannedRevenue[String(p.companyId)]||0)+(p.cents||0);
+  return {...salesLeanEdition_(e),companyRevenue,companyPlannedRevenue};
 }
 function salesLeanProjection_(path,build){
   const old=salesRead_(path);if(old)return old.rows;
@@ -2428,7 +2706,7 @@ function salesLeanFiltersUpdate_(entries){
   if(changed)salesWrite_(path,{rows:Array.from(map.values())});
 }
 function salesLeanEdition_(e){
-  return {id:e.id,magazine:e.magazine,issue:e.issue,projectId:e.projectId,projectNumber:e.projectNumber,projectName:e.projectName,syncEnabled:e.syncEnabled,loadedAt:e.loadedAt,complete:e.complete,cacheLinkPending:e.cacheLinkPending,settings:e.settings,changes:(e.changes||[]).slice(0,1),revenueCents:(e.documents||[]).reduce((n,d)=>n+d.cents,0),summaryOnly:true};
+  return {id:e.id,magazine:e.magazine,issue:e.issue,projectId:e.projectId,projectNumber:e.projectNumber,projectName:e.projectName,syncEnabled:e.syncEnabled,loadedAt:e.loadedAt,complete:e.complete,cacheLinkPending:e.cacheLinkPending,settings:e.settings,changes:(e.changes||[]).slice(0,1),revenueCents:(e.documents||[]).reduce((n,d)=>n+d.cents,0),plannedCents:(e.plans||[]).reduce((n,p)=>n+(p.cents||0),0),plannedCompanies:new Set((e.plans||[]).map(p=>String(p.companyId))).size,autoAddedAt:e.autoAddedAt||null,summaryOnly:true};
 }
 function salesLeanRoster_(){
   const key='sales_meta/lean_editions',old=salesRead_(key);if(old)return old.rows;
@@ -2436,8 +2714,10 @@ function salesLeanRoster_(){
 }
 function getSalesLeanState(selectedId){
   const user=salesUser_(),preferences=salesRead_('sales_meta/preferences')||{},editions=salesLeanRoster_();
-  const edition=editions.find(e=>e.id===selectedId)||editions.find(e=>e.id===preferences.currentEditionId)||editions.find(e=>e.id===SALES.edition)||editions[0]||null;
-  return {release:SALES_RELEASE,lean:true,user,reminders:salesReminderList_(user),capabilities:{editionRefreshViaSync:typeof startSalesEditionRefresh==='function'},preferences,editions,edition,companies:[],directory:[],drafts:[],jobs:[],localCompanies:[],catalog:null,access:null,syncRun:null,importRun:null,unassignedSummary:null};
+  // r48: the next issue to sell is preselected automatically (per magazine: next ad deadline, else first issue without invoices).
+  const auto=typeof salesEditionCurrent_==='function'?salesEditionCurrent_(editions,salesEditionToday_()):{byMagazine:{},id:null};
+  const edition=editions.find(e=>e.id===selectedId)||editions.find(e=>e.id===auto.id)||editions.find(e=>e.id===preferences.currentEditionId)||editions.find(e=>e.id===SALES.edition)||editions[0]||null;
+  return {release:SALES_RELEASE,lean:true,user,currentByMagazine:auto.byMagazine,autoCurrentId:auto.id,reminders:salesReminderList_(user),capabilities:{editionRefreshViaSync:typeof startSalesEditionRefresh==='function'},preferences,editions,edition,companies:[],directory:[],drafts:[],jobs:[],localCompanies:[],catalog:null,access:null,syncRun:null,importRun:null,unassignedSummary:null};
 }
 function salesLeanNames_(){
   const path='sales_meta/lean_names',cached=salesRead_(path);if(cached?.deletionVisibilityVersion===1)return cached.rows;
@@ -2540,7 +2820,7 @@ function getSalesLeanView(name,selectedId){
   if(name==='admin')return {editions:salesLeanRoster_(),access:user.admin?salesAccess_():null};
   if(name==='new')return {catalog:salesCustomerCatalog_(false)};
   if(name==='change')return {catalog:salesRead_('sales_meta/catalog')};
-  if(name==='import')return {syncRun:salesLeanSyncStatus_(),unassignedSummary:salesRead_('sales_meta/unassignedsummary')};
+  if(name==='import')return {syncRun:salesLeanSyncStatus_(),unassignedSummary:salesRead_('sales_meta/unassignedsummary'),nightly:user.admin&&typeof salesNightlyEnabled_==='function'?{enabled:salesNightlyEnabled_(),hour:SALES_NIGHTLY_HOUR,limit:SALES_NIGHTLY_READ_LIMIT}:null};
   if(name==='test'){
     const drafts=salesList_('sales_drafts'),jobs=salesLeanJobs_(drafts),catalog=salesRead_('sales_meta/catalog');
     return {drafts,jobs:jobs.map(salesJobSummary_),catalog,localCompanies:drafts.map(d=>salesLocalCompany_(d,catalog,jobs.find(j=>j.id===d.id))),...(name==='import'?{syncRun:salesSyncSummary_(salesRead_('sales_meta/sync')),unassignedSummary:salesRead_('sales_meta/unassignedsummary')}: {})};
@@ -3223,6 +3503,7 @@ function listSalesChangeReviews(){
   // r43: the admin also decides here, on own requests and on everyone's waiting requests.
   return salesList_('sales_jobs',{active:true}).filter(j=>j.review&&(salesReviewOwn_(j,user)||user.admin&&salesReviewWaiting_(j))||salesUnclearHistory_(j)&&(salesReviewOwn_(j,user)||user.admin))
     .map(j=>salesUnclearHistory_(j)?{...salesPick_(j,['id','name','state','message','updatedAt','verifyResult']),unclear:true,content:salesHistoryText_(j.history?.content||j.capture?.content||'').slice(0,300),contactOn:j.history?.contactOn||j.capture?.contactOn||'',review:{conversation:[]}}:{...salesPick_(j,['id','name','state','changeReason','review','message','updatedAt','entity']),...(user.admin?{change:j.change,previousValue:j.base,changeAuthor:j.actor,own:salesReviewOwn_(j,user)}:{})})
+    .concat(typeof salesEditionReviewItems_==='function'?salesEditionReviewItems_(user):[])
     .sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
 }
 /** An unclear history entry is never sent twice on its own. Its author or the admin decides here. */
@@ -4414,7 +4695,7 @@ function salesAuthRule_(method,args){
   if(method==='getSalesLeanView')return ({home:'home.read',customers:'customers.read',magazine:'magazine.read',contacts:'directory.read',invoices:'finance.read',admin:'settings.read',import:'sync.read',new:'company.create',change:'company.edit',test:'owner'})[args[0]]||'deny';
   if(method==='getSalesEditor'&&args[0]?.entity==='catalog')return salesAuthRequest_.user.admin||salesAuthRequest_.user.permissions['company.edit']?'company.edit':'company.create';
   if(method==='getSalesEditor'||method==='saveSalesEntityChange')return args[0]?.entity==='contact'?'contact.edit':['company','address','types','customer'].includes(args[0]?.entity)?'company.edit':'deny';
-  if(['getSalesJobInspection','getSalesStorageInventoryPage','getSalesTestAudit','setupSalesSyncWorker','runSalesJob','reconcileSalesJob','resolveSalesConflict','checkSalesHistoryBinding','queueSalesContactEmail','queueSalesMarkerCleanup','bindSalesCompanyResult','bindSalesCustomerContact','listSalesUsers','createSalesUserInvitation','updateSalesUser','getSalesAuthSetup','saveSalesAuthSetup','setSalesDocumentExcluded','startSalesEditionRefresh','listSalesCustomerDeletions','decideSalesCustomerDelete'].includes(method))return 'owner';
+  if(['getSalesJobInspection','getSalesStorageInventoryPage','getSalesTestAudit','setupSalesSyncWorker','runSalesJob','reconcileSalesJob','resolveSalesConflict','checkSalesHistoryBinding','queueSalesContactEmail','queueSalesMarkerCleanup','bindSalesCompanyResult','bindSalesCustomerContact','listSalesUsers','createSalesUserInvitation','updateSalesUser','getSalesAuthSetup','saveSalesAuthSetup','setSalesDocumentExcluded','startSalesEditionRefresh','decideSalesEditionProposal','getSalesNightlySync','setupSalesNightlySync','stopSalesNightlySync','listSalesCustomerDeletions','decideSalesCustomerDelete'].includes(method))return 'owner';
   if(method==='logoutSalesUser')return 'home.read';
   return rules[method]||'deny';
 }
@@ -4440,7 +4721,7 @@ function salesAuthDispatch_(method,args){
   if(method==='listSalesFeedback')return listSalesFeedback();
   if(method==='saveSalesFeedbackSettings')return saveSalesFeedbackSettings(...args);
   if(method==='setSalesFeedbackDone')return setSalesFeedbackDone(...args);
-  const methods={getSalesJobInspection,getSalesLeanState,getSalesLeanView,getSalesLeanCompany,getSalesLeanEdition,saveSalesCompany,saveSalesTestCompany,saveSalesCompanyChange,saveSalesCommunication,saveSalesHistory,createSalesCustomerContact,getSalesSyncStatus,startSalesSync,pauseSalesSync,runSalesSyncStep,syncSalesLeanCompany,syncSalesLeanHistory,saveSalesLeanEditionSettings,searchSalesProjects,searchSalesCompanies,addSalesCompany,saveSalesEditionConfig,setSalesEditionEnabled,getSalesUnassigned,getSalesJobPreview,getSalesEditor,saveSalesEntityChange,getSalesStorageInventoryPage,getSalesTestAudit,setupSalesSyncWorker,runSalesJob,reconcileSalesJob,resolveSalesConflict,checkSalesHistoryBinding,queueSalesContactEmail,queueSalesMarkerCleanup,bindSalesCompanyResult,bindSalesCustomerContact,listSalesUsers,createSalesUserInvitation,updateSalesUser,logoutSalesUser,getSalesAuthSetup,saveSalesAuthSetup,setSalesDocumentExcluded,startSalesEditionRefresh,requestSalesCustomerDelete,requestSalesContactDelete,listSalesCustomerDeletions,decideSalesCustomerDelete};
+  const methods={decideSalesEditionProposal,getSalesNightlySync,setupSalesNightlySync,stopSalesNightlySync,getSalesJobInspection,getSalesLeanState,getSalesLeanView,getSalesLeanCompany,getSalesLeanEdition,saveSalesCompany,saveSalesTestCompany,saveSalesCompanyChange,saveSalesCommunication,saveSalesHistory,createSalesCustomerContact,getSalesSyncStatus,startSalesSync,pauseSalesSync,runSalesSyncStep,syncSalesLeanCompany,syncSalesLeanHistory,saveSalesLeanEditionSettings,searchSalesProjects,searchSalesCompanies,addSalesCompany,saveSalesEditionConfig,setSalesEditionEnabled,getSalesUnassigned,getSalesJobPreview,getSalesEditor,saveSalesEntityChange,getSalesStorageInventoryPage,getSalesTestAudit,setupSalesSyncWorker,runSalesJob,reconcileSalesJob,resolveSalesConflict,checkSalesHistoryBinding,queueSalesContactEmail,queueSalesMarkerCleanup,bindSalesCompanyResult,bindSalesCustomerContact,listSalesUsers,createSalesUserInvitation,updateSalesUser,logoutSalesUser,getSalesAuthSetup,saveSalesAuthSetup,setSalesDocumentExcluded,startSalesEditionRefresh,requestSalesCustomerDelete,requestSalesContactDelete,listSalesCustomerDeletions,decideSalesCustomerDelete};
   if(!Object.prototype.hasOwnProperty.call(methods,method))throw Error('AUTH_DENIED: Aktion nicht freigegeben.');
   salesAuthValidateWrite_(method,args);
   return methods[method](...args);

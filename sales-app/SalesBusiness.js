@@ -15,7 +15,16 @@
   }
   function reviewListPage(){
     return head('Meine Änderungen',state.user.admin?'Hier findest du deine Änderungsanträge und alle Anträge, die auf deine Freigabe warten.':'Hier findest du den Status und Rückfragen zu deinen Änderungsanträgen.',button('Ansicht aktualisieren','reload'))+
-      '<section class="m-panel">'+(ownReviews.map(item=>item.unclear?unclearHistoryRow(item):'<div class="m-row"><h2>'+esc(item.name)+'</h2><p>'+esc(reviewLabels[item.state]||item.message)+'</p>'+(item.changeAuthor&&!item.own?'<p>Eingereicht von '+esc(item.changeAuthor)+'</p>':'')+(item.changeReason?'<p><strong>Änderungsgrund</strong><br>'+esc(item.changeReason)+'</p>':'')+reviewConversation(item.review)+reviewDecision(item)+(item.state==='awaitingAnswer'&&item.own!==false?'<form data-form="change-review" class="m-form">'+reviewInput(item.id,item.review)+reviewText('Deine Antwort','note')+'<button class="m-button m-primary" name="decision" value="answer">Antwort speichern</button></form>':'')+'</div>').join('')||empty('Du hast noch keine Änderungsanträge.'))+'</section>';
+      '<section class="m-panel">'+(ownReviews.map(item=>item.edition?editionReviewRow(item):item.unclear?unclearHistoryRow(item):'<div class="m-row"><h2>'+esc(item.name)+'</h2><p>'+esc(reviewLabels[item.state]||item.message)+'</p>'+(item.changeAuthor&&!item.own?'<p>Eingereicht von '+esc(item.changeAuthor)+'</p>':'')+(item.changeReason?'<p><strong>Änderungsgrund</strong><br>'+esc(item.changeReason)+'</p>':'')+reviewConversation(item.review)+reviewDecision(item)+(item.state==='awaitingAnswer'&&item.own!==false?'<form data-form="change-review" class="m-form">'+reviewInput(item.id,item.review)+reviewText('Deine Antwort','note')+'<button class="m-button m-primary" name="decision" value="answer">Antwort speichern</button></form>':'')+'</div>').join('')||empty('Du hast noch keine Änderungsanträge.'))+'</section>';
+  }
+  // r48: magazine issues found in HQ that need a decision, and short notes on what the sync took over by itself.
+  function editionReviewRow(item){
+    const hidden='<input type="hidden" name="id" value="'+esc(item.id)+'">';
+    if(item.kind==='notice')return '<div class="m-row" data-edition-review="'+esc(item.id)+'"><h2>Magazinausgaben · Hinweis</h2><p>'+esc(item.reason)+'</p><p class="m-muted">'+esc(new Date(item.updatedAt).toLocaleString('de-DE'))+'</p><form data-form="edition-review" class="m-form">'+hidden+'<div class="m-full m-test-actions"><button class="m-button" name="decision" value="seen">Erledigt</button></div></form></div>';
+    const titles={name:'HQ-Projekt passt nicht zum Namensmuster',conflict:'Ausgabennummer schon vergeben',renamed:'Ausgabe in HQ umbenannt',magazine:'Neues Magazin in HQ'};
+    const project=item.projectName?'<p><strong>HQ-Projekt</strong> '+esc([item.projectNumber,item.projectName].filter(Boolean).join(' · '))+'</p>':'';
+    const fields=item.kind==='magazine'?'<label class="m-field">Ab Ausgabe übernehmen<input name="fromIssue" type="number" min="1" step="1" value="'+esc(item.projects?.[0]?.issue||1)+'" required></label>':'<label class="m-field">Magazinname<input name="magazine" maxlength="80" value="'+esc(item.magazine||'')+'" required></label><label class="m-field">Ausgabennummer<input name="issue" type="number" min="1" step="1" value="'+esc(item.issue||'')+'" required></label>';
+    return '<div class="m-row" data-edition-review="'+esc(item.id)+'"><h2>Magazinausgaben · '+esc(titles[item.kind]||'Vorschlag')+'</h2><p>'+esc(item.reason)+'</p>'+project+'<form data-form="edition-review" class="m-form">'+hidden+fields+'<div class="m-full m-test-actions"><button class="m-button m-primary" name="decision" value="accept">'+(item.kind==='magazine'?'Magazin übernehmen':'Als Ausgabe übernehmen')+'</button><button class="m-button" name="decision" value="ignore" formnovalidate>Ignorieren</button></div></form></div>';
   }
   // Unclear HQ history entries: the sync never sends them twice; the author or admin decides with one click.
   function unclearHistoryRow(item){
@@ -186,6 +195,11 @@
         loadedViews.delete('test');viewCache.delete('test');companyCache.clear();
         return result;
       },{preserve:true});return;
+    }
+    if(e.target.dataset.form==='edition-review'){
+      e.preventDefault();e.stopImmediatePropagation();if(busy||!e.submitter)return;
+      const input=Object.fromEntries(new FormData(e.target)),decision=e.submitter.value;
+      act(async()=>{const result=await rpc('decideSalesEditionProposal',{...input,decision});ownReviews=await rpc('listSalesChangeReviews');loadedViews.clear();viewCache.clear();editionCache.clear();return result;},{preserve:true});return;
     }
     if(e.target.dataset.form==='unclear-history'){
       e.preventDefault();e.stopImmediatePropagation();if(busy||!e.submitter)return;

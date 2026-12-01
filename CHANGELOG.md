@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## [v0.48.0]
+
+- Magazinausgaben kommen automatisch aus HQ: Projektvorlage „Medienhaus“ und Name „NAME Ausgabe #N“, pro Magazin ab der ersten von Hand importierten Ausgabe. Rechnungen und Planumsätze werden mit verknüpft.
+- Umbenennungen und Löschungen in HQ übernimmt die App mit Hinweis. Unklare Fälle und neue Magazine entscheidet der Admin unter „Meine Änderungen“.
+- Planumsätze zählen als gebucht und stehen als „Geplant“ im Magazinverkauf. Die nächste Ausgabe im Verkauf ist pro Magazin vorausgewählt.
+- Nächtlicher HQ-Abgleich gegen 2 Uhr, im Datenabgleich ein- und ausschaltbar. Er pausiert bei etwa 40.000 Firebase-Lesezugriffen bis zur nächsten Nacht.
+- Kennung `2026-12-01-r48`. Keine Script Properties von Hand, keine Bereitstellungseinstellungen.
+
 ## [v0.47.0]
 
 - Neues Recht „Technische Hinweise anzeigen“ (Benutzerverwaltung, Gruppe „Anzeige“). Ohne das Recht sind Importzeiten, Speicherorte, Abgleichhinweise, die Versionskennung und technische Statusmeldungen auf den Arbeitsseiten ausgeblendet; Platzhalter „… nicht geliefert“ heißen „Nicht hinterlegt“.

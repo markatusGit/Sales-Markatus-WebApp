@@ -7,7 +7,9 @@ function salesBulkRest_(operation,body){
   // Every job write carries its searchable activity flag, so lists of open jobs never scan finished ones.
   if(operation==='commit'&&typeof salesJobWriteFields_==='function')body={...body,writes:body.writes.map(salesJobWriteFields_)};
   if(operation==='commit'&&typeof salesAuthProtectWrites_==='function')body={...body,writes:salesAuthProtectWrites_(body.writes)};
-  const c=salesContext_();return pilotCall_(pilotUrl_(c.project,'').replace(/\/$/,'')+':'+operation,{method:'post',contentType:'application/json',headers:{Authorization:'Bearer '+c.token},payload:JSON.stringify(body)});
+  const c=salesContext_(),result=pilotCall_(pilotUrl_(c.project,'').replace(/\/$/,'')+':'+operation,{method:'post',contentType:'application/json',headers:{Authorization:'Bearer '+c.token},payload:JSON.stringify(body)});
+  if(typeof salesCountReads_==='function'){if(operation==='batchGet')salesCountReads_(body.documents.length);else if(operation==='runQuery')salesCountReads_(Array.isArray(result)?result.filter(r=>r.document).length:1);else if(operation==='runAggregationQuery')salesCountReads_(1);}
+  return result;
 }
 function salesBulkName_(path){return 'projects/'+salesContext_().project+'/databases/(default)/documents/'+salesPath_(path);}
 function salesBulkDecode_(doc){

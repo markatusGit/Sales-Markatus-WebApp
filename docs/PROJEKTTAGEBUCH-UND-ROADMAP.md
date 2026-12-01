@@ -1,5 +1,50 @@
 # Projekttagebuch und Roadmap – Magazinvertrieb Markatus
 
+### 01.12.2026 – r48: Magazinausgaben automatisch aus HQ, Nachtlauf um 2 Uhr
+
+Umsetzung der Entscheidungen vom 01.12.2026 (Eintrag „Ausgaben-Automatik: Entscheidungen“ darunter).
+
+Umsetzung r48:
+- Neue Datei `sales-app/SalesEditionsAuto.gs`. Jeder HQ-Abgleich hat den neuen Abschnitt „Neue Magazinausgaben aus HQ erkennen“ (vor dem Verknüpfen der Ausgaben).
+- Erkennung: HQ-Projektvorlage „Medienhaus“ (Kennung wird einmal über den Namen gesucht und gespeichert) und Projektname „NAME Ausgabe #N“; führende Nullen wie „#07“ sind erlaubt.
+- Erster Abgleich nach dem Update: einmaliges Lesen aller HQ-Projekte mit dieser Vorlage (wenige HQ-Seiten). Pro Magazin gilt die kleinste bisher von Hand importierte Ausgabe als erste; ältere werden nie übernommen. Alle späteren Ausgaben (2026 mit Rechnungen, 2027) werden angelegt und im selben Lauf mit Rechnungen und Planumsätzen verknüpft. Alle bisherigen Ausgaben werden dabei einmal neu verknüpft, damit sie ihre Planumsätze bekommen.
+- Ein Magazin, das bisher nie von Hand importiert wurde, wird beim ersten Abgleich nur vorgeschlagen („Neues Magazin in HQ“, mit „Ab Ausgabe übernehmen“). Ein Magazin, dessen erstes Projekt erst danach in HQ entsteht, wird automatisch ab dieser Ausgabe übernommen.
+- Folgeabgleiche werten nur die geänderten HQ-Projekte aus, die der Abgleich ohnehin liest; dafür wird die Projektvorlage jetzt mit gespeichert. Kein zusätzlicher HQ-Gesamtabruf.
+- Umbenennung in HQ: Die App folgt und zeigt einen Hinweis unter „Meine Änderungen“. Passt der neue Name nicht mehr oder ist die Nummer schon vergeben, bleibt die Ausgabe mit ihrem letzten Stand stehen und wird bis zur Entscheidung nicht neu verknüpft.
+- Löschung in HQ: Fehlt das Projekt im HQ-Bestand, prüft die App es einzeln (HTTP 404) und entfernt dann die Ausgabe mit Hinweis.
+- Medienhaus-Projekte mit abweichendem Namen: Vorschlag unter „Meine Änderungen“ mit Magazinname, Ausgabennummer, „Als Ausgabe übernehmen“ und „Ignorieren“. Ignorierte Projekte kommen nicht wieder. Hinweise werden mit „Erledigt“ entfernt. Nur der Admin sieht diese Einträge.
+- Von Hand abgewählte Ausgaben bleiben abgewählt. Die App schreibt nichts nach HQ.
+- Planumsätze: Jede Ausgabe speichert die HQ-Planumsätze ihres Projekts. Ein Kunde mit Planumsatz gilt in den Filtern „Letzte Ausgabe nicht, früher schon“ und „Mindestens einmal in den letzten 5 Ausgaben“ als gebucht. Magazinverkauf zeigt „Geplant …“ je Kunde, Mein Tag „zusätzlich geplant …“. Der fakturierte Umsatz bleibt getrennt.
+- Vorauswahl: Pro Magazin ist die nächste Ausgabe vorausgewählt, deren Anzeigenschluss noch nicht vorbei ist; ohne Termin die kleinste Ausgabe ohne Rechnungen. In der Ausgabenliste stehen „aktuell im Verkauf“ und, 14 Tage lang, „neu aus HQ“.
+- Nachtlauf: Unter „Datenabgleich“ → „Nächtlicher HQ-Abgleich“ schaltet der Admin ihn ein. Google startet dann jede Nacht gegen 2 Uhr (Europe/Berlin) einen Änderungsabgleich. Erreicht der Nachtlauf etwa 40.000 Firebase-Lesezugriffe, pausiert er und setzt in der nächsten Nacht fort. Ein wegen eines Fehlers oder von Hand angehaltener Lauf wartet auf den Admin. „HQ-Sync fortsetzen“ setzt einen pausierten Nachtlauf sofort fort, dann ohne Grenze.
+- Die Lesezugriffe werden in der App gezählt (eine Lesung je gelesenem Dokument, mindestens eine je Anfrage) und im Datenabgleich als „Firebase-Lesezugriffe dieses Laufs (geschätzt)“ angezeigt. Die Firebase-Konsole bleibt die verbindliche Zahl.
+- Kennung `2026-12-01-r48`. Keine Script Properties von Hand. Die App legt `SALES_NIGHTLY_TRIGGER` beim Einschalten selbst an. Keine Bereitstellungseinstellungen; neue Google-Berechtigung nicht nötig (Trigger-Recht besteht schon für den Hintergrundlauf).
+
+Hinweis zur Lesegrenze: Das Firebase-Tageskontingent setzt sich gegen 9 Uhr deutscher Zeit zurück. Ein Nachtlauf um 2 Uhr teilt sich das Kontingent also mit der Arbeit des Vortags ab 9 Uhr. Die 40.000 zählen nur den Nachtlauf selbst.
+
+**Lokal geprüft:** neue Tests `sales-app/test-editions-auto.cjs` (13 Fälle: Aktivierung, Untergrenze, andere Vorlage, Namensmuster, neues Magazin, Umbenennung, vergebene Nummer, Löschung, Entscheidungen, Abwahl, Ersatzfilter, fehlende Vorlage, Vorauswahl, Nachtlauf mit Lesegrenze, manuelles Fortsetzen) und `sales-app/test-editions-browser.cjs` (Vorauswahl, Planumsatz, „Meine Änderungen“, Nachtlauf-Schalter). Gesamter Testlauf `npm test`.
+
+### 01.12.2026 – Ausgaben-Automatik: Entscheidungen (noch nicht umgesetzt)
+
+Nutzerwunsch: Neue Magazinausgaben, die in HQ angelegt werden, sollen automatisch in die App kommen und geordnet angezeigt werden. Die bisher von Hand importierten Ausgaben sollen dabei mit geordnet werden. Grundlage sind auch die Beschlüsse aus dem Brainstorming vom 16.10.2026: Filter „nicht in der vorherigen Ausgabe“ und „zuletzt gebuchte Magazine“, Kennzahlen pro Heft, Premium-Seiten-Matrix, Themenplanung über anderthalb Jahre und weniger doppelte Pflege in Excel.
+
+Entscheidungen des Nutzers (01.12.2026):
+1. Erkennung: HQ-Projektvorlage „Medienhaus“ und Projektname nach dem Muster „NAME Ausgabe #N“ (z. B. „BAMBERGER Ausgabe #7“). So heißen alle Ausgaben von Bamberger, Coburger, Lichtenfelser und Kronacher.
+2. Jedes passende Projekt zählt, auch ein ganz neues Magazin ab seiner ersten Ausgabe.
+3. Untergrenze: Pro Magazin ist die erste von Hand importierte Ausgabe auch die erste im System. Ältere Ausgaben werden nicht geholt.
+4. 2026 ist abgeschlossen und abgerechnet: Alle Rechnungen werden mit importiert. Die Ausgaben für 2027 sind in HQ angelegt und werden ebenfalls importiert.
+5. Als „gebucht“ zählen weiterhin Rechnungen und Gutschriften. Zusätzlich werden die HQ-Planumsätze des Projekts getrennt als „geplant“ gezeigt; ein Kunde mit Planumsatz gilt als gebucht.
+6. Medienhaus-Projekte mit abweichendem Namen (Sonderheft, Tippfehler) erscheinen als Vorschlag unter „Meine Änderungen“ mit „Als Ausgabe übernehmen“ oder „Ignorieren“.
+7. Wird ein Ausgaben-Projekt in HQ umbenannt oder gelöscht, folgt die App HQ und zeigt einen Hinweis unter „Meine Änderungen“. Ist die neue Nummer schon vergeben, gibt es eine Rückfrage.
+8. Vorausgewählte Ausgabe im Magazinverkauf: automatisch pro Magazin die nächste Ausgabe, deren Anzeigenschluss noch nicht vorbei ist; ohne Termin die kleinste Nummer ohne Rechnungen.
+9. Termine und Zielumsatz neuer Ausgaben werden weiter in der App gepflegt, nicht aus HQ übernommen.
+10. Früher von Hand abgewählte Ausgaben bleiben abgewählt.
+11. Der HQ-Abgleich startet jede Nacht um 2 Uhr automatisch. Grenze: Erreicht der Lauf 40.000 Firebase-Lesezugriffe, pausiert er bis zur nächsten Nacht, damit am Folgetag in der App gearbeitet werden kann.
+
+Technischer Befund (lesend, ohne Änderungen): Der HQ-Abgleich spiegelt bereits alle HQ-Projekte nach Firebase. Die neuen Ausgaben lassen sich daraus ohne zusätzliche HQ-Abrufe erkennen. Die Projektvorlage (`projectTemplateId`) wird bisher aber nicht mitgespeichert und muss ergänzt werden. Die heutige Zuordnung erfolgt von Hand unter Verwaltung → „Magazine und Ausgaben“.
+
+Stand: nur Entscheidungen festgehalten; Umsetzung, Veröffentlichung und Live-Test offen.
+
 ### 26.11.2026 – r43.1: Admin schaltet „ohne Admin-Freigabe ändern“ für sich selbst
 
 Nutzermeldung: In der Verwaltung ließ sich beim eigenen Admin-Konto das Häkchen „Vorhandene Firmen- und Kontaktdaten ohne Admin-Freigabe ändern“ nicht setzen. Alle Rechte des Admins waren gesperrt, weil der Admin jedes Recht automatisch hat.

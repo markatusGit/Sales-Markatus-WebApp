@@ -4,7 +4,7 @@
  * failing is recorded and skipped where that is safe, so the rest of the sync still finishes. */
 const SALES_SYNC_RETRY_MINUTES=[2,5,10,15,30,60];
 // Optional checks give up sooner; their open work is simply repeated by the next sync.
-const SALES_SYNC_OPTIONAL_TASKS=['deltaProbe','deltaMissing','catalog','verifyJobs','deltaEditions','bulkKeys'];
+const SALES_SYNC_OPTIONAL_TASKS=['deltaProbe','deltaMissing','catalog','verifyJobs','deltaEditions','bulkKeys','editionDiscover'];
 var salesWorkerRetriesLeftValue_=0;
 function salesWorkerRetriesLeft_(){return salesWorkerRetriesLeftValue_;}
 function salesWorkerProps_(){return PropertiesService.getScriptProperties();}
@@ -101,7 +101,7 @@ function salesBulkStart_(){
   salesUser_(true);return salesLock_(()=>{
     salesAssertPrivate_();salesWorkerEnsure_();const old=salesRead_('sales_meta/sync');
     const run=old?.engine===2&&old.state==='running'?old:salesBulkPrepare_(old);
-    run.paused=false;run.blockedMessage='';run.inFlight=null;run.statusPublishedAt=null;run.revision++;run.updatedAt=salesNow_();salesWorkerProps_().setProperty('SALES_SYNC_PAUSE','');
+    run.paused=false;run.blockedMessage='';run.inFlight=null;run.statusPublishedAt=null;run.nightly=false;run.budgetPaused=false;run.revision++;run.updatedAt=salesNow_();salesWorkerProps_().setProperty('SALES_SYNC_PAUSE','');
     const legacy=salesRead_('sales_meta/import');if(legacy?.state==='running'){legacy.state='superseded';salesWrite_('sales_meta/import',legacy);}
     salesWrite_('sales_meta/sync',run);return salesBulkSummary_(run);
   });
@@ -141,6 +141,7 @@ function salesSyncWorker_(event){
         salesWorkerRetriesLeftValue_=Math.max(0,salesWorkerRetryLimit_(task,null)-tried);
         writeBoundary=salesBulkStep_(run);salesWorkerRetriesLeftValue_=0;
         if(previous)salesWorkerRecovered_(run,previous,retryKey);
+        if(salesNightlyOverLimit_(run)){salesNightlyHold_(run);salesWorkerStop_();return;}
       }catch(e){
         salesWorkerRetriesLeftValue_=0;
         if(salesWorkerTransient_(e)&&salesWorkerRetry_(retryKey,run.id,task,e))return;
@@ -166,6 +167,59 @@ function salesSyncWorker_(event){
     throw e;
   }finally{salesWorkerRetriesLeftValue_=0;if(typeof salesAuthRequest_!=='undefined')salesAuthRequest_=null;}
 }
+/** r48: nightly HQ sync at 2 o'clock (Europe/Berlin). A nightly run pauses once it has used about
+ * SALES_NIGHTLY_READ_LIMIT Firebase reads and continues the following night, so the daily quota stays
+ * available for working in the app. Counted reads are an estimate (one per document read). */
+const SALES_NIGHTLY_READ_LIMIT=40000;
+const SALES_NIGHTLY_HOUR=2;
+function salesNightlyOverLimit_(run){return !!run&&run.nightly===true&&run.state==='running'&&(run.nightReads||0)>=SALES_NIGHTLY_READ_LIMIT;}
+function salesNightlyHold_(run){
+  run.paused=true;run.budgetPaused=true;run.inFlight=null;run.revision++;run.updatedAt=salesNow_();
+  run.blockedMessage='Nachtlauf hat die Lesegrenze von '+SALES_NIGHTLY_READ_LIMIT.toLocaleString('de-DE')+' Firebase-Lesezugriffen erreicht ('+(run.nightReads||0).toLocaleString('de-DE')+'). Er setzt in der nächsten Nacht um '+SALES_NIGHTLY_HOUR+' Uhr automatisch fort. Über „HQ-Sync fortsetzen“ kann er auch sofort weiterlaufen.';
+  salesWrite_('sales_meta/sync',run);
+}
+function salesNightlyEnabled_(){
+  const id=salesWorkerProps_().getProperty('SALES_NIGHTLY_TRIGGER');if(!id)return false;
+  try{return ScriptApp.getProjectTriggers().some(t=>t.getUniqueId()===id&&t.getHandlerFunction()==='salesNightlySync_');}catch(_){return true;}
+}
+function getSalesNightlySync(){salesUser_(true);return {enabled:salesNightlyEnabled_(),hour:SALES_NIGHTLY_HOUR,limit:SALES_NIGHTLY_READ_LIMIT};}
+function setupSalesNightlySync(){
+  salesUser_(true);return salesLock_(()=>{
+    const p=salesWorkerProps_(),email=String(Session.getEffectiveUser().getEmail()||'').trim().toLowerCase();
+    if(!email||p.getProperty('SALES_SYNC_EXECUTOR')!==email)throw new Error('Hintergrundlauf noch nicht freigegeben. In Apps Script einmal setupSalesSyncWorker ausführen und Google-Berechtigung bestätigen.');
+    ScriptApp.getProjectTriggers().filter(t=>t.getHandlerFunction()==='salesNightlySync_').forEach(t=>ScriptApp.deleteTrigger(t));
+    const trigger=ScriptApp.newTrigger('salesNightlySync_').timeBased().atHour(SALES_NIGHTLY_HOUR).nearMinute(0).everyDays(1).inTimezone('Europe/Berlin').create();
+    p.setProperty('SALES_NIGHTLY_TRIGGER',trigger.getUniqueId());
+    return {enabled:true,hour:SALES_NIGHTLY_HOUR,limit:SALES_NIGHTLY_READ_LIMIT,message:'Nachtlauf eingerichtet: jede Nacht gegen '+SALES_NIGHTLY_HOUR+' Uhr. Er pausiert bei '+SALES_NIGHTLY_READ_LIMIT.toLocaleString('de-DE')+' Firebase-Lesezugriffen bis zur nächsten Nacht.'};
+  });
+}
+function stopSalesNightlySync(){
+  salesUser_(true);return salesLock_(()=>{
+    ScriptApp.getProjectTriggers().filter(t=>t.getHandlerFunction()==='salesNightlySync_').forEach(t=>ScriptApp.deleteTrigger(t));
+    salesWorkerProps_().setProperty('SALES_NIGHTLY_TRIGGER','');
+    return {enabled:false,hour:SALES_NIGHTLY_HOUR,limit:SALES_NIGHTLY_READ_LIMIT,message:'Nachtlauf ausgeschaltet. Der HQ-Abgleich startet wieder nur per Klick.'};
+  });
+}
+/** Trigger entry. Starts a new change sync, or continues a run that the read limit paused the night before.
+ * A run that is paused for another reason (an error or a manual stop) waits for the admin. */
+function salesNightlySync_(event){
+  const p=salesWorkerProps_(),owner=p.getProperty('SALES_SYNC_EXECUTOR'),admin=String(p.getProperty('SALES_ADMIN_EMAIL')||SALES.admin).trim().toLowerCase();
+  if(!event?.triggerUid||String(event.triggerUid)!==p.getProperty('SALES_NIGHTLY_TRIGGER')||String(Session.getEffectiveUser().getEmail()||'').toLowerCase()!==owner||p.getProperty('SALES_SYNC_ADMIN')!==admin)throw new Error('Nachtlauf nicht autorisiert.');
+  if(typeof salesAuthEnabled_==='function'&&salesAuthEnabled_()){const cfg=salesAuthConfig_();salesAuthRequest_={user:salesAuthPrincipal_({uid:cfg.ownerUid,email:cfg.ownerEmail}),worker:true};}
+  try{
+    return salesLock_(()=>{
+      salesAssertPrivate_();const old=salesRead_('sales_meta/sync');let run;
+      if(old?.engine===2&&old.state==='running'){
+        if(!old.paused)return 'running';
+        if(!old.budgetPaused)return 'waiting-for-admin';
+        run=old;run.paused=false;run.budgetPaused=false;run.blockedMessage='';run.inFlight=null;
+      }else run=salesBulkPrepare_(old);
+      run.nightly=true;run.nightReads=0;run.nightStartedAt=salesNow_();run.revision++;run.updatedAt=salesNow_();
+      salesWorkerEnsure_();p.setProperty('SALES_SYNC_PAUSE','');salesWrite_('sales_meta/sync',run);return 'started';
+    });
+  }finally{if(typeof salesAuthRequest_!=='undefined')salesAuthRequest_=null;}
+}
+
 function salesWorkerPrivate_(){
   const c=salesContext_();for(const col of [...SALES_BULK_ENTITIES.map(salesBulkCollection_),'sales_projectviews']){const r=UrlFetchApp.fetch(pilotUrl_(c.project,col+'/security-probe'),{method:'get',muteHttpExceptions:true,followRedirects:false});const code=r.getResponseCode();
     // Quota or server faults say nothing about the protection: retry later instead of skipping a section (r42.3).

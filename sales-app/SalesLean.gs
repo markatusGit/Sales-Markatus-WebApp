@@ -5,8 +5,9 @@ function salesLeanFilterRow_(c){
     companyTypes:(c.companyTypes||[]).map(t=>salesPick_(t,['name','number'])),responsibleUsers:(c.responsibleUsers||[]).map(u=>salesPick_(u,['id','userId','firstName','lastName']))};
 }
 function salesLeanBookingRow_(e){
-  const companyRevenue={};for(const d of e.documents||[])companyRevenue[String(d.companyId)]=(companyRevenue[String(d.companyId)]||0)+d.cents;
-  return {...salesLeanEdition_(e),companyRevenue};
+  const companyRevenue={},companyPlannedRevenue={};for(const d of e.documents||[])companyRevenue[String(d.companyId)]=(companyRevenue[String(d.companyId)]||0)+d.cents;
+  for(const p of e.plans||[])companyPlannedRevenue[String(p.companyId)]=(companyPlannedRevenue[String(p.companyId)]||0)+(p.cents||0);
+  return {...salesLeanEdition_(e),companyRevenue,companyPlannedRevenue};
 }
 function salesLeanProjection_(path,build){
   const old=salesRead_(path);if(old)return old.rows;
@@ -33,7 +34,7 @@ function salesLeanFiltersUpdate_(entries){
   if(changed)salesWrite_(path,{rows:Array.from(map.values())});
 }
 function salesLeanEdition_(e){
-  return {id:e.id,magazine:e.magazine,issue:e.issue,projectId:e.projectId,projectNumber:e.projectNumber,projectName:e.projectName,syncEnabled:e.syncEnabled,loadedAt:e.loadedAt,complete:e.complete,cacheLinkPending:e.cacheLinkPending,settings:e.settings,changes:(e.changes||[]).slice(0,1),revenueCents:(e.documents||[]).reduce((n,d)=>n+d.cents,0),summaryOnly:true};
+  return {id:e.id,magazine:e.magazine,issue:e.issue,projectId:e.projectId,projectNumber:e.projectNumber,projectName:e.projectName,syncEnabled:e.syncEnabled,loadedAt:e.loadedAt,complete:e.complete,cacheLinkPending:e.cacheLinkPending,settings:e.settings,changes:(e.changes||[]).slice(0,1),revenueCents:(e.documents||[]).reduce((n,d)=>n+d.cents,0),plannedCents:(e.plans||[]).reduce((n,p)=>n+(p.cents||0),0),plannedCompanies:new Set((e.plans||[]).map(p=>String(p.companyId))).size,autoAddedAt:e.autoAddedAt||null,summaryOnly:true};
 }
 function salesLeanRoster_(){
   const key='sales_meta/lean_editions',old=salesRead_(key);if(old)return old.rows;
@@ -41,8 +42,10 @@ function salesLeanRoster_(){
 }
 function getSalesLeanState(selectedId){
   const user=salesUser_(),preferences=salesRead_('sales_meta/preferences')||{},editions=salesLeanRoster_();
-  const edition=editions.find(e=>e.id===selectedId)||editions.find(e=>e.id===preferences.currentEditionId)||editions.find(e=>e.id===SALES.edition)||editions[0]||null;
-  return {release:SALES_RELEASE,lean:true,user,reminders:salesReminderList_(user),capabilities:{editionRefreshViaSync:typeof startSalesEditionRefresh==='function'},preferences,editions,edition,companies:[],directory:[],drafts:[],jobs:[],localCompanies:[],catalog:null,access:null,syncRun:null,importRun:null,unassignedSummary:null};
+  // r48: the next issue to sell is preselected automatically (per magazine: next ad deadline, else first issue without invoices).
+  const auto=typeof salesEditionCurrent_==='function'?salesEditionCurrent_(editions,salesEditionToday_()):{byMagazine:{},id:null};
+  const edition=editions.find(e=>e.id===selectedId)||editions.find(e=>e.id===auto.id)||editions.find(e=>e.id===preferences.currentEditionId)||editions.find(e=>e.id===SALES.edition)||editions[0]||null;
+  return {release:SALES_RELEASE,lean:true,user,currentByMagazine:auto.byMagazine,autoCurrentId:auto.id,reminders:salesReminderList_(user),capabilities:{editionRefreshViaSync:typeof startSalesEditionRefresh==='function'},preferences,editions,edition,companies:[],directory:[],drafts:[],jobs:[],localCompanies:[],catalog:null,access:null,syncRun:null,importRun:null,unassignedSummary:null};
 }
 function salesLeanNames_(){
   const path='sales_meta/lean_names',cached=salesRead_(path);if(cached?.deletionVisibilityVersion===1)return cached.rows;
@@ -145,7 +148,7 @@ function getSalesLeanView(name,selectedId){
   if(name==='admin')return {editions:salesLeanRoster_(),access:user.admin?salesAccess_():null};
   if(name==='new')return {catalog:salesCustomerCatalog_(false)};
   if(name==='change')return {catalog:salesRead_('sales_meta/catalog')};
-  if(name==='import')return {syncRun:salesLeanSyncStatus_(),unassignedSummary:salesRead_('sales_meta/unassignedsummary')};
+  if(name==='import')return {syncRun:salesLeanSyncStatus_(),unassignedSummary:salesRead_('sales_meta/unassignedsummary'),nightly:user.admin&&typeof salesNightlyEnabled_==='function'?{enabled:salesNightlyEnabled_(),hour:SALES_NIGHTLY_HOUR,limit:SALES_NIGHTLY_READ_LIMIT}:null};
   if(name==='test'){
     const drafts=salesList_('sales_drafts'),jobs=salesLeanJobs_(drafts),catalog=salesRead_('sales_meta/catalog');
     return {drafts,jobs:jobs.map(salesJobSummary_),catalog,localCompanies:drafts.map(d=>salesLocalCompany_(d,catalog,jobs.find(j=>j.id===d.id))),...(name==='import'?{syncRun:salesSyncSummary_(salesRead_('sales_meta/sync')),unassignedSummary:salesRead_('sales_meta/unassignedsummary')}: {})};
