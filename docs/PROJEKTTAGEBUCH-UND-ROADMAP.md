@@ -2137,3 +2137,7 @@ Umsetzung r45:
 Wie viele Kunden betroffen sind, zeigt erst der erste Abgleich nach der Veröffentlichung.
 
 **Lokal geprüft:** neue Datei `sales-app/test-scope.cjs` (Erstimport, Umstellung bestehender Daten mit einmaliger Prüfung, Wiedereinblenden, Schutzfälle). Bestehende Tests an das gewünschte Verhalten angepasst: Formular ohne Unternehmensbereich, Bearbeiten ändert kein Subsystem, Testdaten-Subsystem heißt „Markatus“, Delta-Test erlaubt die einmalige Subsystem-Prüfung, Namensindex-Bootstrap +1 Lesevorgang. `npm test` vollständig bestanden.
+
+### Veröffentlichung v0.45.0
+
+Veröffentlichung v0.45.0: Apps-Script-Version 78, bestehende Bereitstellung beibehalten. Quellcommit dc823b9f57644456aa280eb13f61309cde31b033. Syntax-, Logik- und Browserprüfungen bestanden; Google-Codevergleich bestanden. GitHub-Sicherung/Tag werden anschließend ausgeführt und durch release:verify geprüft. Keine Skripteigenschaften oder Zugriffs-/Ausführungseinstellungen durch diese Veröffentlichung verändert. Live-Funktionstest gesondert dokumentieren. Zeitpunkt: 2026-12-01T09:41:27.377Z.
