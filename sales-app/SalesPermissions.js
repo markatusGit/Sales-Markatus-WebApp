@@ -8,11 +8,12 @@ const SALES_PERMISSION_CATALOG = Object.freeze([
   ['company.read','Firmendaten lesen','Firmen'],['company.create','Firma hinzufügen','Firmen'],['company.edit','Firmendaten und Adressen ändern','Firmen'],
   ['contact.read','Ansprechpartner lesen','Ansprechpartner'],['contact.create','Ansprechpartner hinzufügen','Ansprechpartner'],['contact.edit','Ansprechpartner ändern','Ansprechpartner'],
   ['communication.read','Kommunikation lesen','Kommunikation'],['communication.create','Gespräch / Nicht erreicht hinzufügen','Kommunikation'],
-  ['changes.direct','Vorhandene Firmen- und Kontaktdaten ohne Admin-Freigabe ändern','Freigaben']
+  ['changes.direct','Vorhandene Firmen- und Kontaktdaten ohne Admin-Freigabe ändern','Freigaben'],
+  ['notes.technical','Technische Hinweise anzeigen (Importzeiten, Speicherorte, Abgleich)','Anzeige']
 ]);
 const SALES_PERMISSION_BASE = Object.freeze(['home.read','customers.read','company.read','contact.read','communication.read']);
 // r43.1: rights the admin switches for themselves (default on); every other right is always on for the admin.
-const SALES_PERMISSION_OWNER_OPTIONAL = Object.freeze(['changes.direct']);
+const SALES_PERMISSION_OWNER_OPTIONAL = Object.freeze(['changes.direct','notes.technical']);
 function salesPermissions_(input,owner=false){
   if(input!==undefined&&(!input||typeof input!=='object'||Array.isArray(input)))throw Error('Ungültige Rechte.');
   const known=new Set(SALES_PERMISSION_CATALOG.map(p=>p[0]));

@@ -1,5 +1,11 @@
 # Änderungsprotokoll
 
+## [v0.47.0]
+
+- Neues Recht „Technische Hinweise anzeigen“ (Benutzerverwaltung, Gruppe „Anzeige“). Ohne das Recht sind Importzeiten, Speicherorte, Abgleichhinweise, die Versionskennung und technische Statusmeldungen auf den Arbeitsseiten ausgeblendet; Platzhalter „… nicht geliefert“ heißen „Nicht hinterlegt“.
+- Admin: standardmäßig an, für sich selbst abschaltbar. Datenabgleich, Warnungen und Fehler unverändert.
+- Kennung `2026-12-01-r47`. Keine Script Properties von Hand, keine Bereitstellungseinstellungen.
+
 ## [v0.46.1]
 
 - Kundensuche: Ein Namensanfang mit Tippfehler findet ähnliche Kunden („Meintal“ → „Maintal Betten“), auch für spätere Wörter im Namen. Beim Anlegen unverändert.

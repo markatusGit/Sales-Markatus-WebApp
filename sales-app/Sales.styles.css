@@ -123,3 +123,4 @@ body.sales-customer-open{padding:0;height:100dvh;overflow:hidden}
 #sales-feedback .sf-similar-pick small{color:var(--sf-muted);font-weight:400;font-size:.85em}
 #sales-feedback .sf-similar-pick:hover{border-color:var(--sf-yellow)}
 #sales-feedback .sf-similar-pick:focus-visible{outline:3px solid var(--sf-text);outline-offset:2px}
+#magazin-vertrieb .m-status[data-empty]{display:none}

@@ -51,7 +51,7 @@
       row.hidden=!typeMatches||!historySearchTexts.get(row).includes(query);if(!row.hidden)matches++;
     }
     list.querySelector('[data-history-empty]').hidden=matches>0;
-    root.querySelector('[data-history-count]').textContent=matches===rows.length?rows.length+' Einträge in Firebase':matches+' von '+rows.length+' Einträgen';
+    root.querySelector('[data-history-count]').textContent=matches===rows.length?rows.length+tech(' Einträge in Firebase',' Einträge'):matches+' von '+rows.length+' Einträgen';
   }
   function communicationDraft(){
     const key=communicationKey();let draft=communicationDrafts.get(key);

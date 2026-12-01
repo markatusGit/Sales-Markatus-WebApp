@@ -1,5 +1,32 @@
 # Projektüberblick – Sales Markatus
 
+### 01.12.2026 – r47: Technische Hinweise nur mit Häkchen
+
+Nutzerwunsch: Rein technische Einblendungen sollen normale Nutzer nicht mehr sehen. Bestimmten Nutzern kann man per Häkchen erlauben, sie zu sehen. Gemeint sind Hinweise wie Importzeitpunkte, „Stammdatenänderungen werden beim gemeinsamen HQ-Sync übertragen.“, „Von HQ nicht geliefert“, „Letzter vollständiger Historienimport …“ und „Alle importierten Kontakte und lokal angelegten Ansprechpartner“. Warnungen und Hinweise, bei denen man reagieren muss, bleiben für alle sichtbar.
+
+Entscheidungen des Nutzers (01.12.2026):
+1. Neues Recht pro Nutzer. Für den Admin ist es standardmäßig an und für sich selbst abschaltbar.
+2. Platzhalter wie „Von HQ nicht geliefert“ heißen für normale Nutzer „Nicht hinterlegt“.
+3. Die Seite „Datenabgleich“ bleibt unverändert. Sie ist ohnehin nur mit dem Recht „Datenabgleich ansehen“ sichtbar.
+4. Rein technische Meldungen in der Statuszeile werden ausgeblendet. Bestätigungen, Hinweise und Fehler bleiben.
+
+Umsetzung r47:
+- Neues Recht `notes.technical` „Technische Hinweise anzeigen (Importzeiten, Speicherorte, Abgleich)“ in der Gruppe „Anzeige“ der Benutzerverwaltung. Neue und bestehende Nutzer haben es nicht. Der Admin hat es, bis er es für sich abwählt.
+- Ohne das Recht ausgeblendet:
+  - Kopfzeile: Versionskennung „Stand …“.
+  - Statuszeile: „Firebase-Daten geladen.“. Weitere technische Ladehinweise werden durch neutrale Texte ersetzt, z. B. „Kundenakte aktualisiert.“ oder „Ansicht aktualisiert.“.
+  - Seitenleiste unten „Lesedaten aus HQ …“ und Fußzeile „Apps Script · Firebase · HQ / HQ-Import …“.
+  - Unterzeilen der Seitenköpfe: Kunden, Ansprechpartner, Kundenakte, Firma anlegen. Magazinverkauf und Buchungshistorie zeigen stattdessen nur den fachlichen Teil.
+  - Kundenakte: „Letzter vollständiger Historienimport“, „… Einträge in Firebase“ (jetzt „… Einträge“), Zusatz „Noch nicht importierte Daten …“; die Schaltfläche „Aus Firebase neu laden“ heißt „Neu laden“.
+  - Mein Tag: „Letzter Ausgabeimport“; die Schaltfläche heißt „Neu laden“.
+  - Ansprechpartner: Hinweis zum Kundendetailimport.
+  - Formulare: „Auswahllisten aus Firebase …“, „… beim HQ-Abgleich übertragen“, „HQ-Feld noch nicht geladen …“, „Ergänzungen gehen beim nächsten HQ-Abgleich nach HQ.“ (der Satz zur Admin-Freigabe bleibt).
+  - Platzhalter „… nicht geliefert“ heißen „Nicht hinterlegt“.
+- Unverändert: Datenabgleich, Aufträge und Testseiten, Verwaltung, alle Warnungen, Fehler, Löschhinweise und Aufforderungen.
+- Kennung `2026-12-01-r47`. Keine Script Properties von Hand, keine Bereitstellungseinstellungen. Das neue Häkchen setzt der Admin unter Verwaltung → Benutzer.
+
+**Lokal geprüft:** neuer Test `sales-app/test-tech-browser.cjs` (Rechte-Standardwerte sowie dieselben Seiten mit und ohne Recht). Anmeldetest angepasst: Ein normaler Nutzer sieht „Neu laden“. Gesamter Testlauf `npm test` bestanden.
+
 ### 01.12.2026 – r46.1: Tippfehler am Namensanfang in der Kundensuche
 
 Rückmeldung des Nutzers nach dem Live-Test von r46: Popup und Suche funktionieren. Ein Tippfehler am Namensanfang („Meintal“ statt „Maintal“) wird beim Anlegen erkannt, in der Suche aber nicht. Grund: In der Suche tippt man meist nur den Anfang eines Namens, und ein Namensanfang mit Tippfehler deckte r46 nicht ab.

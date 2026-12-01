@@ -74,7 +74,7 @@ function tests() {
   files.push('sales-app/test-delete.cjs','sales-app/test-delete-browser.cjs','sales-app/test-delete-contact-browser.cjs');
   files.push('sales-app/test-auth.cjs','sales-app/test-auth-browser.cjs');
   files.push('sales-app/test-feedback.cjs','sales-app/test-navigation-browser.cjs');
-  files.push('sales-app/test-scope.cjs','sales-app/test-similar-browser.cjs');
+  files.push('sales-app/test-scope.cjs','sales-app/test-similar-browser.cjs','sales-app/test-tech-browser.cjs');
   // Synthetic Firestore read/write model: keeps the documented consumption figures under regression test.
   files.push('scripts/audit-firestore.cjs','scripts/test-htmlservice.cjs');
   for (const name of files) {
