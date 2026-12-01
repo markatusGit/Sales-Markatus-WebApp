@@ -14,6 +14,14 @@ assert.deepEqual(names('Autohaus Schmitt'),['Autohaus Schmidt GmbH'],'typing err
 assert.deepEqual(names('Autohaus'),[],'a common word alone is no match');
 assert.deepEqual(names('Elektro Meier'),[],'different customer');
 assert.deepEqual(names('Ma'),[],'too short');
+// Search only: beginning of a name or word with a typing error.
+const search=q=>Array.from(sim.find(q,rows,5,true),r=>r.name);
+assert.deepEqual(search('Meintal'),['Maintal Betten GmbH'],'typing error at the beginning');
+assert.deepEqual(search('Beten'),['Maintal Betten GmbH'],'typing error in a later word');
+assert.deepEqual(search('Waldemr Grosch'),['Autohaus Waldemar Grosch GmbH & Co. KG'],'later words with a typing error');
+assert.deepEqual(search('Meint'),['Maintal Betten GmbH']);
+assert.deepEqual(search('Zentral'),[],'unrelated word');
+assert.deepEqual(names('Meintal'),[],'creating: a short beginning alone does not ask');
 assert.equal(sim.find('Synthetic Alpa',rows,3)[0].name,'Synthetic Alpha','best match first');
 // Speed in the normal JavaScript realm (a vm context slows global lookups down).
 const fast=new Function('salesBrowser',fs.readFileSync(__dirname+'/SalesSimilar.js','utf8')+';return salesSimilarFind;')(false);
@@ -78,6 +86,7 @@ console.log('PASS similar-name rules (spaces, word order, legal forms, umlauts, 
   assert.match(await page.locator('[data-similar-hint]').innerText(),/Kein Kunde enthält genau „Maintalb“\. Meintest du:/);
   assert.equal(await page.getByRole('button',{name:'Maintal Betten GmbH',exact:true}).count(),1);
   await page.screenshot({path:path.join(out,'r46-similar-search.png')});
+  await search.fill('Meintal');await page.getByRole('button',{name:'Maintal Betten GmbH',exact:true}).waitFor();
   await search.fill('Synthetic production');assert.equal(await page.locator('[data-similar-hint]').count(),0);
   assert.equal(await page.getByRole('button',{name:'Synthetic production customer',exact:true}).count(),1);
   await search.fill('Zzzz qqqq');await page.getByText('Keine passenden Kunden.').waitFor();

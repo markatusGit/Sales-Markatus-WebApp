@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## [v0.46.1]
+
+- Kundensuche: Ein Namensanfang mit Tippfehler findet ähnliche Kunden („Meintal“ → „Maintal Betten“), auch für spätere Wörter im Namen. Beim Anlegen unverändert.
+- Kennung `2026-12-01-r46.1`. Keine Script Properties von Hand, keine Bereitstellungseinstellungen.
+
 ## [v0.46.0]
 
 - „Firma hinzufügen“: Beim Verlassen des Namensfelds und beim Speichern prüft die App ähnliche Kundennamen (etwa 80 % Übereinstimmung; Leerzeichen, Umlaute, Rechtsformen und Tippfehler werden berücksichtigt). Popup „Meinst du diesen Kunden?“ mit bis zu 3 Kunden; ein Klick öffnet nach der Rückfrage zu ungespeicherten Eingaben die Kundenseite.

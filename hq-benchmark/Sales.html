@@ -129,7 +129,7 @@ body.sales-customer-open{padding:0;height:100dvh;overflow:hidden}
 <style>
 body{margin:0;background:#111315;color:#f4f2ed;font-family:Arial,sans-serif}#magazin-vertrieb{max-width:1500px;margin:auto;min-height:100vh;border-radius:0}button{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}#magazin-vertrieb[aria-busy="true"] button:disabled{cursor:wait}.m-history-content{white-space:pre-wrap;overflow-wrap:anywhere}.m-history-content p{margin:0 0 .65em}.m-history-content p:last-child{margin-bottom:0}.m-history-content table{border-collapse:collapse;max-width:100%;display:block;overflow:auto}.m-history-content td,.m-history-content th{padding:6px;border:1px solid var(--m-line)}.m-history-content blockquote{border-left:3px solid var(--m-line);margin:10px 0;padding-left:12px}.m-nav button{min-height:42px}.m-data-table{display:block;overflow-x:auto}.m-data-table td{min-width:100px}.m-detail{white-space:pre-wrap;overflow-wrap:anywhere}.m-status{padding:12px 20px;border-bottom:1px solid var(--m-line)}.m-error{color:var(--m-warn)}.m-test-actions{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.m-value{overflow-wrap:anywhere}.m-jobs pre{max-height:300px;overflow:auto;white-space:pre-wrap}.m-check input{width:auto}.m-login{padding:40px}a{color:inherit}.m-form select{min-height:43px}#magazin-vertrieb input{background:var(--m-surface);color:var(--m-text);border:1px solid var(--m-line);border-radius:6px;padding:11px 12px;width:100%;min-width:0}#magazin-vertrieb .m-dl{grid-template-columns:minmax(110px,160px) minmax(0,1fr)}#magazin-vertrieb .m-dl dt{overflow-wrap:anywhere}@media(max-width:500px){#magazin-vertrieb .m-dl{grid-template-columns:1fr;gap:4px}#magazin-vertrieb .m-dl dd{margin-bottom:12px}}
 input[type="checkbox"]{width:auto!important}.m-project-current{display:flex;align-items:center;gap:8px;grid-column:1/-1}details>summary{cursor:pointer;line-height:1.5;padding:8px 0}details[open]>summary{margin-bottom:8px}.m-plan{margin:12px 0;padding:12px;border:1px solid var(--m-line);border-radius:8px}.m-row h3,.m-plan,.m-row details{overflow-wrap:anywhere}.m-plan ul{padding-left:20px}.m-plan li{margin:6px 0}
-</style></head><body><div id="magazin-vertrieb" data-theme="dark"><div class="m-login"><h1>Sales Markatus</h1><p>App startet · Oberfläche 2026-12-01-r46</p><p>Falls diese Anzeige stehen bleibt, bitte diesen Text einschließlich Versionskennung melden.</p></div></div>
+</style></head><body><div id="magazin-vertrieb" data-theme="dark"><div class="m-login"><h1>Sales Markatus</h1><p>App startet · Oberfläche 2026-12-01-r46.1</p><p>Falls diese Anzeige stehen bleibt, bitte diesen Text einschließlich Versionskennung melden.</p></div></div>
 <script>
 // This small, independent guard remains usable when the main application script fails to start.
 window.__salesStarted=false;
@@ -140,7 +140,7 @@ window.__salesStarted=false;
     var root=document.getElementById('magazin-vertrieb');
     if(!root)return;
     reported=true;
-    root.innerHTML='<div class="m-login"><h1>App-Start fehlgeschlagen</h1><p>Bitte die folgende technische Meldung einschließlich Versionskennung mitteilen.</p><pre class="m-detail"></pre><p>Oberfläche 2026-12-01-r46</p></div>';
+    root.innerHTML='<div class="m-login"><h1>App-Start fehlgeschlagen</h1><p>Bitte die folgende technische Meldung einschließlich Versionskennung mitteilen.</p><pre class="m-detail"></pre><p>Oberfläche 2026-12-01-r46.1</p></div>';
     root.querySelector('pre').textContent=message;
   }
   window.addEventListener('error',function(event){
@@ -154,8 +154,8 @@ window.__salesStarted=false;
 (() => {
   'use strict';
   const root=document.getElementById('magazin-vertrieb');
-  const APP_RELEASE='2026-12-01-r46';
-  const UI_BUILD='2026-12-01-r46';
+  const APP_RELEASE='2026-12-01-r46.1';
+  const UI_BUILD='2026-12-01-r46.1';
   // Keep protocol slashes separate: HtmlService can misread them as a comment after template literals.
   function normalizeHomepageInput(value){const trimmed=value.trim();return !trimmed||/^https?:[/][/]/i.test(trimmed)?trimmed:['https:','',trimmed].join('/');}
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -381,7 +381,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports={SALES_PERMISSION_
   }
   function v1SimpleCustomerRows(){const q=search.toLocaleLowerCase('de');const rows=v1Companies().filter(c=>String(c.name||'').toLocaleLowerCase('de').includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'de'));const row=c=>'<div class="m-row">'+button(c.name,'company',c.id)+'</div>';if(rows.length||!q.trim())return rows.map(row).join('')||empty('Keine passenden Kunden.');
     // r46: nothing matches exactly: suggest similar names (spelling, spaces, legal forms).
-    const similar=typeof salesSimilarFind==='function'?salesSimilarFind(search,v1Companies(),5):[];
+    const similar=typeof salesSimilarFind==='function'?salesSimilarFind(search,v1Companies(),5,true):[];
     return similar.length?'<div class="m-row"><p class="m-muted" data-similar-hint>Kein Kunde enthält genau „'+esc(search.trim())+'“. Meintest du:</p></div>'+similar.map(row).join(''):empty('Keine passenden Kunden.');}
   function v1Customers(){return head('Kunden','Unternehmen und Interessenten aus Firebase',salesUsesLogin()&&salesCan('company.create')?button('Firma hinzufügen','nav','new'):'')+'<label class="m-field">Nach Namen suchen<input id="customer-name-search" value="'+esc(search)+'" placeholder="Unternehmensname"></label><div id="customer-delete-batch">'+deleteBatchPanel()+'</div><section id="customer-rows" class="m-panel m-section">'+v1SimpleCustomerRows()+'</section>';}
   function v1Magazine(){return head('Magazinverkauf','Recherche aus HQ-Rechnungen; aktuelle Verkäufe werden hier noch nicht gebucht.')+editionSelectors()+v1FilterBar()+'<section id="customer-rows" class="m-panel m-section">'+v1CustomerRows(false)+'</section>';}
@@ -1604,7 +1604,8 @@ if(typeof module!=='undefined'&&module.exports)module.exports={SALES_PERMISSION_
     const all=text.split(/[^a-z0-9]+/).filter(Boolean);
     // "e.K." or "e.V." leave single letters: they go together with the legal forms, unless nothing else is left.
     let words=all.filter(w=>w.length>1&&!SALES_SIMILAR_LEGAL.has(w));if(!words.length)words=all;
-    const key={compact:words.join(''),sorted:words.slice().sort().join('')};
+    const compact=words.join(''),starts=[];let at=0;for(const w of words){starts.push(compact.slice(at));at+=w.length;}
+    const key={compact,sorted:words.slice().sort().join(''),starts};
     if(salesSimilarKeys.size>20000)salesSimilarKeys.clear();salesSimilarKeys.set(raw,key);return key;
   }
   /** Edit distance; stops early once it exceeds max. Reuses two rows, so 3000 names stay fast. */
@@ -1622,7 +1623,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports={SALES_PERMISSION_
     return prev[b.length];
   }
   /** 0..1; 0.8 and more counts as similar. */
-  function salesSimilarScore(q,c){
+  function salesSimilarScore(q,c,prefix){
     if(!q.compact||!c.compact)return 0;
     if(q.compact===c.compact||q.sorted===c.sorted)return 1;
     const qShort=q.compact.length<=c.compact.length,short=qShort?q.compact:c.compact,long=qShort?c.compact:q.compact;
@@ -1633,15 +1634,25 @@ if(typeof module!=='undefined'&&module.exports)module.exports={SALES_PERMISSION_
       const len=Math.max(a.length,b.length),max=Math.floor(len*(1-SALES_SIMILAR_MIN)+1e-9),d=salesSimilarDistance(a,b,max);
       if(d<=max)best=Math.max(best,1-d/len);
     }
+    // Search only: the typed text may be the beginning of a name or of a word in it, with a typing error
+    // ("Meintal" for "Maintal Betten"). Compared with the same length (±1) at each word start.
+    if(prefix&&best<SALES_SIMILAR_MIN&&q.compact.length>=5){
+      const len=q.compact.length,max=Math.floor(len*(1-SALES_SIMILAR_MIN)+1e-9);
+      for(const start of c.starts||[])for(const n of [len,len-1,len+1]){
+        if(n>start.length||n<1)continue;const d=salesSimilarDistance(q.compact,start.slice(0,n),max);
+        if(d<=max)best=Math.max(best,SALES_SIMILAR_MIN,(1-d/len)*.95);
+      }
+      if(best<SALES_SIMILAR_MIN)best=0;
+    }
     return best;
   }
-  /** The most similar customers (at most limit), best first. */
-  function salesSimilarFind(name,rows,limit=3){
+  /** The most similar customers (at most limit), best first. prefix: also typed name beginnings (customer search). */
+  function salesSimilarFind(name,rows,limit=3,prefix=false){
     const q=salesSimilarKey(name);if(q.compact.length<3)return [];
     const seen=new Set(),out=[];
     for(const row of rows||[]){
       if(!row?.name)continue;const id=String(row.id);if(seen.has(id))continue;seen.add(id);
-      const score=salesSimilarScore(q,salesSimilarKey(row.name));if(score>=SALES_SIMILAR_MIN)out.push({row,score});
+      const score=salesSimilarScore(q,salesSimilarKey(row.name),prefix);if(score>=SALES_SIMILAR_MIN)out.push({row,score});
     }
     return out.sort((a,b)=>b.score-a.score||String(a.row.name).localeCompare(String(b.row.name),'de')).slice(0,limit).map(x=>x.row);
   }

@@ -11,7 +11,8 @@
     const all=text.split(/[^a-z0-9]+/).filter(Boolean);
     // "e.K." or "e.V." leave single letters: they go together with the legal forms, unless nothing else is left.
     let words=all.filter(w=>w.length>1&&!SALES_SIMILAR_LEGAL.has(w));if(!words.length)words=all;
-    const key={compact:words.join(''),sorted:words.slice().sort().join('')};
+    const compact=words.join(''),starts=[];let at=0;for(const w of words){starts.push(compact.slice(at));at+=w.length;}
+    const key={compact,sorted:words.slice().sort().join(''),starts};
     if(salesSimilarKeys.size>20000)salesSimilarKeys.clear();salesSimilarKeys.set(raw,key);return key;
   }
   /** Edit distance; stops early once it exceeds max. Reuses two rows, so 3000 names stay fast. */
@@ -29,7 +30,7 @@
     return prev[b.length];
   }
   /** 0..1; 0.8 and more counts as similar. */
-  function salesSimilarScore(q,c){
+  function salesSimilarScore(q,c,prefix){
     if(!q.compact||!c.compact)return 0;
     if(q.compact===c.compact||q.sorted===c.sorted)return 1;
     const qShort=q.compact.length<=c.compact.length,short=qShort?q.compact:c.compact,long=qShort?c.compact:q.compact;
@@ -40,15 +41,25 @@
       const len=Math.max(a.length,b.length),max=Math.floor(len*(1-SALES_SIMILAR_MIN)+1e-9),d=salesSimilarDistance(a,b,max);
       if(d<=max)best=Math.max(best,1-d/len);
     }
+    // Search only: the typed text may be the beginning of a name or of a word in it, with a typing error
+    // ("Meintal" for "Maintal Betten"). Compared with the same length (±1) at each word start.
+    if(prefix&&best<SALES_SIMILAR_MIN&&q.compact.length>=5){
+      const len=q.compact.length,max=Math.floor(len*(1-SALES_SIMILAR_MIN)+1e-9);
+      for(const start of c.starts||[])for(const n of [len,len-1,len+1]){
+        if(n>start.length||n<1)continue;const d=salesSimilarDistance(q.compact,start.slice(0,n),max);
+        if(d<=max)best=Math.max(best,SALES_SIMILAR_MIN,(1-d/len)*.95);
+      }
+      if(best<SALES_SIMILAR_MIN)best=0;
+    }
     return best;
   }
-  /** The most similar customers (at most limit), best first. */
-  function salesSimilarFind(name,rows,limit=3){
+  /** The most similar customers (at most limit), best first. prefix: also typed name beginnings (customer search). */
+  function salesSimilarFind(name,rows,limit=3,prefix=false){
     const q=salesSimilarKey(name);if(q.compact.length<3)return [];
     const seen=new Set(),out=[];
     for(const row of rows||[]){
       if(!row?.name)continue;const id=String(row.id);if(seen.has(id))continue;seen.add(id);
-      const score=salesSimilarScore(q,salesSimilarKey(row.name));if(score>=SALES_SIMILAR_MIN)out.push({row,score});
+      const score=salesSimilarScore(q,salesSimilarKey(row.name),prefix);if(score>=SALES_SIMILAR_MIN)out.push({row,score});
     }
     return out.sort((a,b)=>b.score-a.score||String(a.row.name).localeCompare(String(b.row.name),'de')).slice(0,limit).map(x=>x.row);
   }

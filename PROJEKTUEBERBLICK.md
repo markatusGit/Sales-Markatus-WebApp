@@ -1,5 +1,17 @@
 # Projektüberblick – Sales Markatus
 
+### 01.12.2026 – r46.1: Tippfehler am Namensanfang in der Kundensuche
+
+Rückmeldung des Nutzers nach dem Live-Test von r46: Popup und Suche funktionieren. Ein Tippfehler am Namensanfang („Meintal“ statt „Maintal“) wird beim Anlegen erkannt, in der Suche aber nicht. Grund: In der Suche tippt man meist nur den Anfang eines Namens, und ein Namensanfang mit Tippfehler deckte r46 nicht ab.
+
+Umsetzung r46.1:
+- Nur in der Kundensuche wird der eingegebene Text zusätzlich mit dem gleich langen Anfang des Namens und jedes weiteren Worts verglichen. Toleriert werden etwa 20 % Abweichung, ab 5 Zeichen Eingabe. Beispiele: „Meintal“ → „Maintal Betten“, „Beten“ → „Maintal Betten“, „Waldemr Grosch“ → „… Waldemar Grosch …“.
+- Beim Anlegen bleibt es wie in r46: Ein kurzer Namensanfang allein löst kein Popup aus.
+- Die Vorschläge erscheinen weiterhin nur, wenn kein Kunde genau passt.
+- Kennung `2026-12-01-r46.1`. Keine Script Properties von Hand, keine Bereitstellungseinstellungen.
+
+**Lokal geprüft:** `sales-app/test-similar-browser.cjs` um diese Fälle ergänzt; gesamter Testlauf `npm test`.
+
 ### 01.12.2026 – r46: Ähnliche Kunden beim Anlegen und in der Suche
 
 Nutzerwunsch: Beim Anlegen eines neuen Kunden soll im Hintergrund geprüft werden, ob es schon ähnlich geschriebene Kunden gibt. Wenn ja, fragt ein kleines Popup „Meinst du diesen Kunden?“, und ein Klick führt zur Kundenseite. So sollen Doppelanlagen vermieden werden (Beispiel: Suche nach „Maintalb“ findet „Maintal Betten“ nicht). In der Kundensuche sollen ähnliche Namen vorgeschlagen werden, wenn kein Name genau passt. Für den Nutzer darf keine Verzögerung spürbar sein.

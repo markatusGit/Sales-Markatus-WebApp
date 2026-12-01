@@ -2167,3 +2167,16 @@ Umsetzung r46:
 ### Veröffentlichung v0.46.0
 
 Veröffentlichung v0.46.0: Apps-Script-Version 79, bestehende Bereitstellung beibehalten. Quellcommit e7aef44183ab5c94d7cf326ade6218692d6cc49d. Syntax-, Logik- und Browserprüfungen bestanden; Google-Codevergleich bestanden. GitHub-Sicherung/Tag werden anschließend ausgeführt und durch release:verify geprüft. Keine Skripteigenschaften oder Zugriffs-/Ausführungseinstellungen durch diese Veröffentlichung verändert. Live-Funktionstest gesondert dokumentieren. Zeitpunkt: 2026-12-01T11:37:35.585Z.
+
+
+## 01.12.2026 – r46.1: Tippfehler am Namensanfang in der Kundensuche
+
+Rückmeldung des Nutzers nach dem Live-Test von r46: Popup und Suche funktionieren. Ein Tippfehler am Namensanfang („Meintal“ statt „Maintal“) wird beim Anlegen erkannt, in der Suche aber nicht. Grund: In der Suche tippt man meist nur den Anfang eines Namens, und ein Namensanfang mit Tippfehler deckte r46 nicht ab.
+
+Umsetzung r46.1:
+- Nur in der Kundensuche wird der eingegebene Text zusätzlich mit dem gleich langen Anfang des Namens und jedes weiteren Worts verglichen. Toleriert werden etwa 20 % Abweichung, ab 5 Zeichen Eingabe. Beispiele: „Meintal“ → „Maintal Betten“, „Beten“ → „Maintal Betten“, „Waldemr Grosch“ → „… Waldemar Grosch …“.
+- Beim Anlegen bleibt es wie in r46: Ein kurzer Namensanfang allein löst kein Popup aus.
+- Die Vorschläge erscheinen weiterhin nur, wenn kein Kunde genau passt.
+- Kennung `2026-12-01-r46.1`. Keine Script Properties von Hand, keine Bereitstellungseinstellungen.
+
+**Lokal geprüft:** `sales-app/test-similar-browser.cjs` um diese Fälle ergänzt; gesamter Testlauf `npm test`.

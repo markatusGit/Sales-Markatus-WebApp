@@ -48,7 +48,7 @@
   }
   function v1SimpleCustomerRows(){const q=search.toLocaleLowerCase('de');const rows=v1Companies().filter(c=>String(c.name||'').toLocaleLowerCase('de').includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'de'));const row=c=>'<div class="m-row">'+button(c.name,'company',c.id)+'</div>';if(rows.length||!q.trim())return rows.map(row).join('')||empty('Keine passenden Kunden.');
     // r46: nothing matches exactly: suggest similar names (spelling, spaces, legal forms).
-    const similar=typeof salesSimilarFind==='function'?salesSimilarFind(search,v1Companies(),5):[];
+    const similar=typeof salesSimilarFind==='function'?salesSimilarFind(search,v1Companies(),5,true):[];
     return similar.length?'<div class="m-row"><p class="m-muted" data-similar-hint>Kein Kunde enthält genau „'+esc(search.trim())+'“. Meintest du:</p></div>'+similar.map(row).join(''):empty('Keine passenden Kunden.');}
   function v1Customers(){return head('Kunden','Unternehmen und Interessenten aus Firebase',salesUsesLogin()&&salesCan('company.create')?button('Firma hinzufügen','nav','new'):'')+'<label class="m-field">Nach Namen suchen<input id="customer-name-search" value="'+esc(search)+'" placeholder="Unternehmensname"></label><div id="customer-delete-batch">'+deleteBatchPanel()+'</div><section id="customer-rows" class="m-panel m-section">'+v1SimpleCustomerRows()+'</section>';}
   function v1Magazine(){return head('Magazinverkauf','Recherche aus HQ-Rechnungen; aktuelle Verkäufe werden hier noch nicht gebucht.')+editionSelectors()+v1FilterBar()+'<section id="customer-rows" class="m-panel m-section">'+v1CustomerRows(false)+'</section>';}
