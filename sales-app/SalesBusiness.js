@@ -1,4 +1,4 @@
-  let businessEditor=null,ownReviews=[];
+  let businessEditor=null,businessEditorRequest=null,ownReviews=[];
   const reviewLabels={awaitingApproval:'Wartet auf Admin-Freigabe',awaitingAnswer:'Rückfrage offen',pending:'Freigegeben · wartet auf HQ-Abgleich',synced:'In HQ bestätigt',canceled:'Abgeschlossen'};
   function reviewText(label,name,value=''){
     return '<label class="m-field m-full">'+esc(label)+'<textarea name="'+name+'" maxlength="1000" required>'+esc(value)+'</textarea></label>';
@@ -174,7 +174,7 @@
   }
   root.addEventListener('click',e=>{
     const b=e.target.closest('[data-action="edit-business"]');if(!b||busy)return;e.stopImmediatePropagation();
-    let [entity,targetId]=b.dataset.id.split(':');act(async()=>{const companyEntity=['company','types'].includes(entity),current=!companyEntity||[detail?.company?.id,detail?.company?.hqId].map(String).includes(String(targetId)),local=current&&detail?.company?.localDraftId&&detail.company.syncState!=='synced';const companyId=local?detail.company.id:companyEntity?targetId:detail.company.hqId||detail.company.id;if(local)targetId=companyEntity?companyId:companyId+'_'+entity;if(String(local?detail?.company?.id:detail?.company?.hqId||detail?.company?.id)!==String(companyId)){detail=await loadCompany(companyId);selected=detail.company.id;}businessEditor=await rpc('getSalesEditor',{companyId,entity:entity==='company'?'customer':entity,targetId});customerFormDrafts.delete('edit_'+companyId);view='business';});
+    let [entity,targetId]=b.dataset.id.split(':');act(async()=>{const companyEntity=['company','types'].includes(entity),current=!companyEntity||[detail?.company?.id,detail?.company?.hqId].map(String).includes(String(targetId)),local=current&&detail?.company?.localDraftId&&detail.company.syncState!=='synced';const companyId=local?detail.company.id:companyEntity?targetId:detail.company.hqId||detail.company.id;if(local)targetId=companyEntity?companyId:companyId+'_'+entity;if(String(local?detail?.company?.id:detail?.company?.hqId||detail?.company?.id)!==String(companyId)){detail=await loadCompany(companyId);selected=detail.company.id;}const editorRequest={companyId,entity:entity==='company'?'customer':entity,targetId};businessEditor=await rpc('getSalesEditor',editorRequest);businessEditorRequest=editorRequest;customerFormDrafts.delete('edit_'+companyId);view='business';});
   });
   root.addEventListener('submit',e=>{
     if(e.target.dataset.form==='change-review'){

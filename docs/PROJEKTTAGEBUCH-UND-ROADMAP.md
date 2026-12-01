@@ -2054,3 +2054,35 @@ Veröffentlichung v0.43.0: Apps-Script-Version 74, bestehende Bereitstellung bei
 ### Veröffentlichung v0.43.1
 
 Veröffentlichung v0.43.1: Apps-Script-Version 75, bestehende Bereitstellung beibehalten. Quellcommit 280d5cb18d23724c8ac92751d8709775130c4665. Syntax-, Logik- und Browserprüfungen bestanden; Google-Codevergleich bestanden. GitHub-Sicherung/Tag werden anschließend ausgeführt und durch release:verify geprüft. Keine Skripteigenschaften oder Zugriffs-/Ausführungseinstellungen durch diese Veröffentlichung verändert. Live-Funktionstest gesondert dokumentieren. Zeitpunkt: 2026-11-26T14:23:28.166Z.
+
+### 01.12.2026 – r44: Zurück-Button des Browsers und Feedback-Button
+
+Nutzerwünsche vom 01.12.2026:
+- Der „Zurück“-Button des Browsers soll in der App auf die vorherige Seite führen, auch innerhalb eines Bereichs (z. B. Kundenliste → Kundenakte → Zurück → Kundenliste).
+- Ein dauerhaft sichtbarer Feedback-Button oben rechts öffnet ein kleines Fenster. Dort beschreibt man kurz, was passiert ist, und schickt es ab oder bricht ab. Danach geht die Arbeit unverändert weiter.
+
+Entscheidungen des Nutzers (Antworten auf Rückfragen vom 01.12.2026):
+1. Zurück auch innerhalb der Bereiche, nicht nur zwischen den Menüpunkten.
+2. Ungespeicherte Eingaben: vor dem Verlassen nachfragen.
+3. Mehrere Empfängeradressen möglich; festlegen darf, wer „Ausgabeziele und Termine ändern“ (`settings.edit`, fachliche Verwaltung) hat.
+4. Feedback-Button nur in der App, nicht auf der Anmeldeseite.
+5. Mitgeschickt werden: Absender, Zeitpunkt, App-Version, aktuelle Seite, die letzten Seiten, die letzten Klicks (Beschriftung), letzte Fehlermeldungen, Browser und Bildschirmgröße.
+6. Kundendaten (z. B. Kundenname der offenen Kundenakte) dürfen in die Mail.
+7. Absender ist das Bereitstellerkonto; „Antworten an“ ist die Person, die das Feedback schickt.
+8. Feedback zusätzlich in der App speichern, aufklappbar in der Verwaltung.
+9. Kein Screenshot.
+
+Umsetzung r44:
+- **Zurück/Vor:** Jeder Seitenwechsel schreibt über `google.script.history` einen Eintrag in den Browserverlauf, auch Kundenakte, Stammdaten-Bearbeitung, Schreibauftrag und nicht zugeordnete Belege. Zurück und Vor öffnen die frühere Seite, ohne neue Einträge zu erzeugen. Die Adresse erhält einen Zusatz wie `#customers` oder `#company=101`; Neuladen und Lesezeichen öffnen dieselbe Seite (nach der Anmeldung).
+- **Rückfrage:** Hat man auf der aktuellen Seite in ein Formular getippt und noch nicht gespeichert, fragt die App „Ungespeicherte Eingaben verwerfen?“ mit „Auf der Seite bleiben“ oder „Verwerfen und Seite verlassen“. Suchfelder lösen keine Rückfrage aus.
+- **Feedback-Button:** oben rechts, fest sichtbar, nur nach der Anmeldung. Das Fenster liegt außerhalb des neu gezeichneten App-Bereichs; die Seite darunter bleibt unverändert. „Abbrechen“ verwirft den Text, ein Fehler beim Senden behält ihn. Nach dem Senden erscheint kurz „Danke! Dein Feedback wurde gesendet.“
+- **Speicherung:** Jedes Feedback als eigenes Dokument `sales_feedback/<id>` plus Liste der letzten 100 Einträge in `sales_meta/feedback` (1 Lese- und 2 Schreibvorgänge je Feedback). Eine wiederholte Anfrage nach verlorener Antwort sendet keine zweite Mail.
+- **E-Mail:** an alle hinterlegten Empfänger über `MailApp`, Betreff „[Sales Markatus] Feedback von … · Seite“. Ohne Empfänger oder bei Versandfehler wird das Feedback trotzdem gespeichert, der Status steht in der Liste.
+- **Verwaltung:** neuer Bereich „Feedback“ mit Empfängerfeld (eine Adresse pro Zeile, höchstens 10) und aufklappbarer Liste „Eingegangenes Feedback“. Die Liste wird erst beim Aufklappen aus Firebase gelesen. Ansehen mit `settings.read`, Empfänger ändern mit `settings.edit`.
+- Kennung `2026-12-01-r44`.
+
+**Neue Einstellungen:**
+- Neue Google-Berechtigung `script.send_mail` in `appsscript.json` (E-Mail senden). **Das Bereitstellerkonto muss sie nach der Veröffentlichung einmal im Apps-Script-Editor bestätigen** (Funktion `authorizeSalesFeedbackMail` ausführen). Bis dahin kann Google die Web-App für alle Nutzer mit „Autorisierung erforderlich“ sperren.
+- Neue Script Property `SALES_FEEDBACK_EMAILS`. Sie wird von der App selbst über die Verwaltung gesetzt, nicht von Hand. Ausführung und Zugriff der Bereitstellung bleiben unverändert.
+
+**Lokal geprüft:** `sales-app/test-feedback.cjs` (Versand, Wiederholung, fehlende Empfänger, Mailfehler, Größenbegrenzung, 100er-Liste, Rechte, kein Aufruf am Anmeldeschutz vorbei) und `sales-app/test-navigation-browser.cjs` (Zurück/Vor, Rückfrage bei ungespeicherter Eingabe, Lesezeichen-Adresse, Feedback-Fenster, Mailinhalt, Liste in der Verwaltung). Gefunden und behoben: Auf der Kundenakte im Handyformat lag der Feedback-Button über „Helle Ansicht“. `test-auth-browser.cjs` prüft jetzt alle Adresswechsel statt nur des letzten. `npm test` vollständig bestanden.

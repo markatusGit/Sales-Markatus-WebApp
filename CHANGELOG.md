@@ -1,5 +1,14 @@
 # Änderungsprotokoll
 
+## [v0.44.0]
+
+- Zurück- und Vor-Button des Browsers führen in der App zur vorherigen bzw. nächsten Seite, auch innerhalb eines Bereichs (z. B. Kundenliste ↔ Kundenakte). Die Adresse enthält die Seite; Neuladen und Lesezeichen öffnen sie wieder.
+- Vor dem Verlassen einer Seite mit ungespeicherten Eingaben fragt die App nach.
+- Feedback-Button oben rechts: kurzes Fenster zum Beschreiben, Senden oder Abbrechen. Mitgeschickt werden Seite, letzte Seiten, letzte Klicks, Fehlermeldungen, Browser und Bildschirmgröße. Speicherung in Firebase und E-Mail an die in der Verwaltung festgelegten Empfänger.
+- Verwaltung: Empfänger für Feedback (Recht „Ausgabeziele und Termine ändern“) und aufklappbare Liste der letzten 100 Feedbacks.
+- Neue Google-Berechtigung „E-Mail senden“ (`script.send_mail`); das Bereitstellerkonto bestätigt sie einmal im Editor. Neue, von der App gesetzte Script Property `SALES_FEEDBACK_EMAILS`.
+- Kennung `2026-12-01-r44`.
+
 ## [v0.43.1]
 
 - Der Admin kann „Vorhandene Firmen- und Kontaktdaten ohne Admin-Freigabe ändern“ beim eigenen Konto ein- und ausschalten (Voreinstellung: ein). Alle anderen Admin-Rechte bleiben fest; keine Abmeldung.

@@ -1,6 +1,8 @@
 /** Explicit operation registry. Old public RPCs cannot establish an authenticated context. */
 function salesAuthRule_(method,args){
-  if(['listSalesChangeReviews','respondSalesChangeReview','resolveSalesUnclearHistory','listSalesReminders'].includes(method))return 'home.read';
+  if(['listSalesChangeReviews','respondSalesChangeReview','resolveSalesUnclearHistory','listSalesReminders','submitSalesFeedback'].includes(method))return 'home.read';
+  if(['getSalesFeedbackSettings','listSalesFeedback'].includes(method))return 'settings.read';
+  if(method==='saveSalesFeedbackSettings')return 'settings.edit';
   if(method==='saveSalesReminder')return 'communication.create';
   const rules={getSalesLeanState:'home.read',getSalesLeanCompany:'customers.read',getSalesLeanEdition:'magazine.read',saveSalesCompany:'company.create',saveSalesTestCompany:'company.create',saveSalesCompanyChange:'company.edit',saveSalesCommunication:'communication.create',saveSalesHistory:'communication.create',createSalesCustomerContact:'contact.create',getSalesSyncStatus:'sync.read',startSalesSync:'sync.run',pauseSalesSync:'sync.run',runSalesSyncStep:'sync.run',syncSalesLeanCompany:'sync.run',syncSalesLeanHistory:'sync.run',saveSalesLeanEditionSettings:'settings.edit',searchSalesProjects:'settings.edit',searchSalesCompanies:'sync.run',addSalesCompany:'sync.run',saveSalesEditionConfig:'settings.edit',setSalesEditionEnabled:'settings.edit',getSalesUnassigned:'sync.read',getSalesJobPreview:'sync.read',requestSalesCustomerDelete:'customers.read',requestSalesContactDelete:'customers.read'};
   if(method==='getSalesLeanView')return ({home:'home.read',customers:'customers.read',magazine:'magazine.read',contacts:'directory.read',invoices:'finance.read',admin:'settings.read',import:'sync.read',new:'company.create',change:'company.edit',test:'owner'})[args[0]]||'deny';
@@ -27,6 +29,10 @@ function salesAuthDispatch_(method,args){
   if(method==='resolveSalesUnclearHistory')return resolveSalesUnclearHistory(...args);
   if(method==='listSalesReminders')return listSalesReminders();
   if(method==='saveSalesReminder')return saveSalesReminder(...args);
+  if(method==='submitSalesFeedback')return submitSalesFeedback(...args);
+  if(method==='getSalesFeedbackSettings')return getSalesFeedbackSettings();
+  if(method==='listSalesFeedback')return listSalesFeedback();
+  if(method==='saveSalesFeedbackSettings')return saveSalesFeedbackSettings(...args);
   const methods={getSalesJobInspection,getSalesLeanState,getSalesLeanView,getSalesLeanCompany,getSalesLeanEdition,saveSalesCompany,saveSalesTestCompany,saveSalesCompanyChange,saveSalesCommunication,saveSalesHistory,createSalesCustomerContact,getSalesSyncStatus,startSalesSync,pauseSalesSync,runSalesSyncStep,syncSalesLeanCompany,syncSalesLeanHistory,saveSalesLeanEditionSettings,searchSalesProjects,searchSalesCompanies,addSalesCompany,saveSalesEditionConfig,setSalesEditionEnabled,getSalesUnassigned,getSalesJobPreview,getSalesEditor,saveSalesEntityChange,getSalesStorageInventoryPage,getSalesTestAudit,setupSalesSyncWorker,runSalesJob,reconcileSalesJob,resolveSalesConflict,checkSalesHistoryBinding,queueSalesContactEmail,queueSalesMarkerCleanup,bindSalesCompanyResult,bindSalesCustomerContact,listSalesUsers,createSalesUserInvitation,updateSalesUser,logoutSalesUser,getSalesAuthSetup,saveSalesAuthSetup,setSalesDocumentExcluded,startSalesEditionRefresh,requestSalesCustomerDelete,requestSalesContactDelete,listSalesCustomerDeletions,decideSalesCustomerDelete};
   if(!Object.prototype.hasOwnProperty.call(methods,method))throw Error('AUTH_DENIED: Aktion nicht freigegeben.');
   salesAuthValidateWrite_(method,args);

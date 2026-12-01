@@ -101,11 +101,30 @@ body.sales-customer-open{padding:0;height:100dvh;overflow:hidden}
 #magazin-vertrieb .m-origin-select{position:relative;background:var(--m-surface);border:1px solid var(--m-line);border-radius:6px;padding:8px 12px}
 #magazin-vertrieb .m-origin-select[open]>div{display:grid;gap:8px;max-height:240px;overflow:auto;padding-top:10px}
 #magazin-vertrieb .m-origin-select label{display:flex;align-items:center;gap:9px}
+#sales-feedback{--sf-surface:#1b1d20;--sf-raised:#23262a;--sf-line:#393d42;--sf-text:#f4f2ed;--sf-muted:#b8bcc3;--sf-yellow:#ffbf00;--sf-ink:#171717;--sf-warn:#ffd477;font-family:Arial,Helvetica,sans-serif;color-scheme:dark}
+#sales-feedback[data-theme=light]{--sf-surface:#fffefb;--sf-raised:#eeece5;--sf-line:#d5d2c8;--sf-text:#202224;--sf-muted:#5b5f63;--sf-warn:#7e4b00;color-scheme:light}
+#sales-feedback[hidden]{display:none}
+#sales-feedback .sf-open{position:fixed;top:12px;right:12px;z-index:900;background:var(--sf-yellow);color:var(--sf-ink);border:1px solid var(--sf-yellow);border-radius:999px;padding:8px 16px;font:600 14px/1.2 Arial,Helvetica,sans-serif;box-shadow:0 2px 10px #0006;cursor:pointer}
+#sales-feedback .sf-open:focus-visible,#sales-feedback .sf-button:focus-visible{outline:3px solid var(--sf-text);outline-offset:2px}
+#sales-feedback .sf-dialog{background:var(--sf-surface);color:var(--sf-text);border:1px solid var(--sf-line);border-radius:10px;padding:22px;width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;font-size:16px;line-height:1.5}
+#sales-feedback .sf-dialog::backdrop{background:#0009}
+#sales-feedback .sf-dialog h2{margin:0 0 8px;font-size:1.25em}
+#sales-feedback .sf-muted{color:var(--sf-muted);font-size:.9em;margin:0 0 14px}
+#sales-feedback .sf-label{display:block;font-weight:600;margin-bottom:6px}
+#sales-feedback textarea{display:block;box-sizing:border-box;width:100%;min-height:140px;resize:vertical;background:var(--sf-raised);color:var(--sf-text);border:1px solid var(--sf-line);border-radius:6px;padding:10px 12px;font:inherit}
+#sales-feedback .sf-error{color:var(--sf-warn);margin:10px 0 0}
+#sales-feedback .sf-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:16px}
+#sales-feedback .sf-button{border:1px solid var(--sf-line);background:var(--sf-raised);color:var(--sf-text);border-radius:6px;padding:10px 14px;min-height:43px;font:inherit;cursor:pointer}
+#sales-feedback .sf-button:disabled{opacity:.6;cursor:wait}
+#sales-feedback .sf-primary{background:var(--sf-yellow);border-color:var(--sf-yellow);color:var(--sf-ink);font-weight:600}
+#sales-feedback .sf-toast{position:fixed;top:60px;right:12px;z-index:901;max-width:min(380px,calc(100vw - 24px));background:var(--sf-surface);color:var(--sf-text);border:1px solid var(--sf-line);border-left:4px solid var(--sf-yellow);border-radius:8px;padding:12px 14px;box-shadow:0 4px 18px #0007;font-size:14px}
+#magazin-vertrieb .m-top,#magazin-vertrieb.m-customer-open .m-top{padding-right:130px}
+@media(max-width:700px){#magazin-vertrieb .m-top,#magazin-vertrieb.m-customer-open .m-top{padding-right:110px}#sales-feedback .sf-open{top:8px;right:8px;padding:7px 12px;font-size:13px}}
 </style>
 <style>
 body{margin:0;background:#111315;color:#f4f2ed;font-family:Arial,sans-serif}#magazin-vertrieb{max-width:1500px;margin:auto;min-height:100vh;border-radius:0}button{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}#magazin-vertrieb[aria-busy="true"] button:disabled{cursor:wait}.m-history-content{white-space:pre-wrap;overflow-wrap:anywhere}.m-history-content p{margin:0 0 .65em}.m-history-content p:last-child{margin-bottom:0}.m-history-content table{border-collapse:collapse;max-width:100%;display:block;overflow:auto}.m-history-content td,.m-history-content th{padding:6px;border:1px solid var(--m-line)}.m-history-content blockquote{border-left:3px solid var(--m-line);margin:10px 0;padding-left:12px}.m-nav button{min-height:42px}.m-data-table{display:block;overflow-x:auto}.m-data-table td{min-width:100px}.m-detail{white-space:pre-wrap;overflow-wrap:anywhere}.m-status{padding:12px 20px;border-bottom:1px solid var(--m-line)}.m-error{color:var(--m-warn)}.m-test-actions{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.m-value{overflow-wrap:anywhere}.m-jobs pre{max-height:300px;overflow:auto;white-space:pre-wrap}.m-check input{width:auto}.m-login{padding:40px}a{color:inherit}.m-form select{min-height:43px}#magazin-vertrieb input{background:var(--m-surface);color:var(--m-text);border:1px solid var(--m-line);border-radius:6px;padding:11px 12px;width:100%;min-width:0}#magazin-vertrieb .m-dl{grid-template-columns:minmax(110px,160px) minmax(0,1fr)}#magazin-vertrieb .m-dl dt{overflow-wrap:anywhere}@media(max-width:500px){#magazin-vertrieb .m-dl{grid-template-columns:1fr;gap:4px}#magazin-vertrieb .m-dl dd{margin-bottom:12px}}
 input[type="checkbox"]{width:auto!important}.m-project-current{display:flex;align-items:center;gap:8px;grid-column:1/-1}details>summary{cursor:pointer;line-height:1.5;padding:8px 0}details[open]>summary{margin-bottom:8px}.m-plan{margin:12px 0;padding:12px;border:1px solid var(--m-line);border-radius:8px}.m-row h3,.m-plan,.m-row details{overflow-wrap:anywhere}.m-plan ul{padding-left:20px}.m-plan li{margin:6px 0}
-</style></head><body><div id="magazin-vertrieb" data-theme="dark"><div class="m-login"><h1>Sales Markatus</h1><p>App startet · Oberfläche 2026-11-26-r43.1</p><p>Falls diese Anzeige stehen bleibt, bitte diesen Text einschließlich Versionskennung melden.</p></div></div>
+</style></head><body><div id="magazin-vertrieb" data-theme="dark"><div class="m-login"><h1>Sales Markatus</h1><p>App startet · Oberfläche 2026-12-01-r44</p><p>Falls diese Anzeige stehen bleibt, bitte diesen Text einschließlich Versionskennung melden.</p></div></div>
 <script>
 // This small, independent guard remains usable when the main application script fails to start.
 window.__salesStarted=false;
@@ -116,7 +135,7 @@ window.__salesStarted=false;
     var root=document.getElementById('magazin-vertrieb');
     if(!root)return;
     reported=true;
-    root.innerHTML='<div class="m-login"><h1>App-Start fehlgeschlagen</h1><p>Bitte die folgende technische Meldung einschließlich Versionskennung mitteilen.</p><pre class="m-detail"></pre><p>Oberfläche 2026-11-26-r43.1</p></div>';
+    root.innerHTML='<div class="m-login"><h1>App-Start fehlgeschlagen</h1><p>Bitte die folgende technische Meldung einschließlich Versionskennung mitteilen.</p><pre class="m-detail"></pre><p>Oberfläche 2026-12-01-r44</p></div>';
     root.querySelector('pre').textContent=message;
   }
   window.addEventListener('error',function(event){
@@ -130,8 +149,8 @@ window.__salesStarted=false;
 (() => {
   'use strict';
   const root=document.getElementById('magazin-vertrieb');
-  const APP_RELEASE='2026-11-26-r43.1';
-  const UI_BUILD='2026-11-26-r43.1';
+  const APP_RELEASE='2026-12-01-r44';
+  const UI_BUILD='2026-12-01-r44';
   // Keep protocol slashes separate: HtmlService can misread them as a comment after template literals.
   function normalizeHomepageInput(value){const trimmed=value.trim();return !trimmed||/^https?:[/][/]/i.test(trimmed)?trimmed:['https:','',trimmed].join('/');}
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -270,6 +289,7 @@ window.__salesStarted=false;
   function admin(){const e=state.edition,s=e?.settings;return head('Verwaltung','Ausgabeziele, Termine und Zugang')+`<section class="m-panel"><div class="m-panel-head"><h2>COBURGER #70 · Ziel und Termine</h2></div><div class="m-panel-body">${s?`<form data-form="edition" class="m-form">${field('Zielumsatz netto (€)','target',s.targetCents===null?'':s.targetCents/100,'number',true)}${field('Anzeigenschluss','adDeadline',s.adDeadline,'date')}${field('Drucktermin','printDate',s.printDate,'date')}${field('Veröffentlichungsdatum','releaseDate',s.releaseDate,'date')}<div class="m-full"><button class="m-button m-primary" ${busy?'disabled':''}>Für alle in Firebase speichern</button></div></form>`:'Zuerst die Ausgabe importieren.'}</div></section>${state.user.admin&&!salesUsesLogin()?`<section class="m-panel m-section"><div class="m-panel-head"><h2>Freigegebene E-Mail-Adressen</h2></div><div class="m-panel-body"><form data-form="access"><label class="m-field">Eine Adresse pro Zeile<textarea name="emails" required>${esc(state.access.emails.join('\n'))}</textarea></label><p class="m-muted">Nur diese Konten erhalten Zugriff. Deine Administratoradresse bleibt freigegeben. Die Freigabe sendet keine E-Mail.</p><button class="m-button m-primary" ${busy?'disabled':''}>Freigaben speichern</button></form></div></section>`:''}`;}
   const nav=[['home','Mein Tag'],['reviews','Meine Änderungen'],['magazine','Magazinverkauf'],['customers','Kunden'],['contacts','Ansprechpartner'],['invoices','Buchungshistorie'],['reminders','Wiedervorlagen'],['import','Datenabgleich'],['admin','Verwaltung']];
   function render(){
+    Promise.resolve().then(salesHistoryAfterRender);
     if(salesUsesLogin()&&salesNewRelease){root.innerHTML=salesUpdatePage(salesNewRelease);return;}
     if(salesUsesLogin()&&!salesLoginSession){root.innerHTML=salesLoginPage();return;}
     customerBeforeRender();communicationBeforeRender();root.dataset.theme=theme;if(state&&state.release!==APP_RELEASE){root.innerHTML=salesUsesLogin()?salesUpdatePage(state.release):`<div class="m-login"><h1>Dateien haben unterschiedliche Stände</h1><p>Bitte SalesBackend.gs und Sales.html vollständig ersetzen und eine neue Version der bestehenden Web-App bereitstellen.</p><p>Oberfläche: ${esc(UI_BUILD)} · Server: ${esc(state.release||'alter Stand')}</p></div>`;return;}if(!state){root.innerHTML=`<div class="m-login"><h1>Sales Markatus</h1><p>${esc(error||'Lade Firebase-Daten …')}</p>${error?button('Erneut versuchen','reload'):''}</div>`;return;}
@@ -393,7 +413,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports={SALES_PERMISSION_
       '<p>Bei Abruffehlern bleiben bisherige vollständige Kundenakten erhalten. Unklare Schreibausgänge werden nie von selbst erneut angelegt, sondern nach einigen Minuten automatisch nur in HQ nachgeprüft. Findet der Abgleich einen Eintrag sicher nicht, entscheidest du unter „Meine Änderungen“.</p><p>Weichen die Mengen zwischen HQ und Firebase ab, vergleicht der Abgleich die Kennungen: In HQ gelöschte Datensätze werden nach einzelner Bestätigung auch in Firebase entfernt, in Firebase fehlende aus HQ nachgeladen. Belege und Planumsätze kommen ausschließlich aus HQ.</p><p>Nach dem Start läuft der Abgleich bei Google ohne offenen Browser weiter. Vorübergehende Fehler von HQ oder Firebase werden nach einigen Minuten automatisch wiederholt. Ein Abschnitt, der weiter fehlschlägt, wird als offener Punkt notiert und, wo das sicher ist, übersprungen, damit der restliche Abgleich durchläuft. Ein angehaltener Lauf bleibt über denselben Button fortsetzbar.</p></div></section><section class="m-panel m-section"><div class="m-panel-head"><h2>Vollständigkeit je Ausgabe</h2></div><div class="m-panel-body">'+(run?.coverage||[]).map(e=>'<p>'+esc(e.label)+': '+(e.editionLoaded?'Ausgabe geladen':'Ausgabe nicht bestätigt')+' · '+(e.companies-e.missingCompanyIds.length)+' / '+e.companies+' Firmen vollständig geladen'+(e.belegsComplete?'':' · Belegzuordnung noch offen')+(e.missingCompanyIds.length?'<br>Fehlende Firmenkennungen: '+esc(e.missingCompanyIds.join(', ')):'')+'</p>').join('')+'</div></section><div class="m-test-actions">'+button('Ausgaben auswählen','nav','admin')+button('Aufträge und Konflikte ansehen','nav','test')+button('Ohne Firmenzuordnung ansehen','unassigned')+'</div><p>Nicht zugeordnete Kontakte: '+(state.unassignedSummary?.contacts??'noch offen')+' · Historieneinträge: '+(state.unassignedSummary?.histories??'noch offen')+'</p>';
   }
   function v1Admin(){
-    let body=admin().replace('COBURGER #70 · Ziel und Termine',esc(editionLabel(state.edition))+' · Ziel und Termine');body=editionSelectors()+body;if(!state.user.admin)return body;
+    let body=admin().replace('COBURGER #70 · Ziel und Termine',esc(editionLabel(state.edition))+' · Ziel und Termine');body=editionSelectors()+body+feedbackAdminPanel();if(!state.user.admin)return body;
     body=(salesUsesLogin()?salesUsersPanel():salesSetupPanel())+deletionAdminPanel()+body;
     return body+storageInventoryPanel()+projectSearchPanel()+(state.syncRun?.state!=='running'?button('Ausgaben aus Firebase verknüpfen','v1-editions'):'')+'<p class="m-note">Alle eingelesenen HQ-Unternehmen und Ansprechpartner bleiben verfügbar, auch ohne Magazinrechnung. Weitere Ausgaben können aus dem gespeicherten Bestand verknüpft werden.</p><div class="m-test-actions">'+button('Datenabgleich öffnen','nav','import')+button('Technische Testseite öffnen','nav','test')+'</div>';
   }
@@ -574,7 +594,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports={SALES_PERMISSION_
       (!inv.next?'<p>'+candidates+' Speicherteile ohne im Durchlauf gelesenen Wurzelverweis. Dies ist keine Freigabe zur Löschung: laufende und pausierte Abgleiche, technische Journale und gleichzeitige Änderungen müssen vor einer Bereinigung gesondert geprüft werden.</p>':''):'')+'</div></section>';
   }
 
-  let businessEditor=null,ownReviews=[];
+  let businessEditor=null,businessEditorRequest=null,ownReviews=[];
   const reviewLabels={awaitingApproval:'Wartet auf Admin-Freigabe',awaitingAnswer:'Rückfrage offen',pending:'Freigegeben · wartet auf HQ-Abgleich',synced:'In HQ bestätigt',canceled:'Abgeschlossen'};
   function reviewText(label,name,value=''){
     return '<label class="m-field m-full">'+esc(label)+'<textarea name="'+name+'" maxlength="1000" required>'+esc(value)+'</textarea></label>';
@@ -750,7 +770,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports={SALES_PERMISSION_
   }
   root.addEventListener('click',e=>{
     const b=e.target.closest('[data-action="edit-business"]');if(!b||busy)return;e.stopImmediatePropagation();
-    let [entity,targetId]=b.dataset.id.split(':');act(async()=>{const companyEntity=['company','types'].includes(entity),current=!companyEntity||[detail?.company?.id,detail?.company?.hqId].map(String).includes(String(targetId)),local=current&&detail?.company?.localDraftId&&detail.company.syncState!=='synced';const companyId=local?detail.company.id:companyEntity?targetId:detail.company.hqId||detail.company.id;if(local)targetId=companyEntity?companyId:companyId+'_'+entity;if(String(local?detail?.company?.id:detail?.company?.hqId||detail?.company?.id)!==String(companyId)){detail=await loadCompany(companyId);selected=detail.company.id;}businessEditor=await rpc('getSalesEditor',{companyId,entity:entity==='company'?'customer':entity,targetId});customerFormDrafts.delete('edit_'+companyId);view='business';});
+    let [entity,targetId]=b.dataset.id.split(':');act(async()=>{const companyEntity=['company','types'].includes(entity),current=!companyEntity||[detail?.company?.id,detail?.company?.hqId].map(String).includes(String(targetId)),local=current&&detail?.company?.localDraftId&&detail.company.syncState!=='synced';const companyId=local?detail.company.id:companyEntity?targetId:detail.company.hqId||detail.company.id;if(local)targetId=companyEntity?companyId:companyId+'_'+entity;if(String(local?detail?.company?.id:detail?.company?.hqId||detail?.company?.id)!==String(companyId)){detail=await loadCompany(companyId);selected=detail.company.id;}const editorRequest={companyId,entity:entity==='company'?'customer':entity,targetId};businessEditor=await rpc('getSalesEditor',editorRequest);businessEditorRequest=editorRequest;customerFormDrafts.delete('edit_'+companyId);view='business';});
   });
   root.addEventListener('submit',e=>{
     if(e.target.dataset.form==='change-review'){
@@ -1300,6 +1320,256 @@ if(typeof module!=='undefined'&&module.exports)module.exports={SALES_PERMISSION_
     const permissions=Object.fromEntries(SALES_PERMISSION_CATALOG.map(([key])=>[key,form.querySelector('[name="permission:'+key+'"]')?.checked===true]));
     act(async()=>{if(form.dataset.form==='auth-invite'){const r=await rpc('createSalesUserInvitation',{email:form.elements.email.value,permissions});salesInvitationLink=r.url;return r;}
       const r=await rpc('updateSalesUser',{uid:form.dataset.uid,revision:Number(form.dataset.revision),status:form.elements.status.value,permissions});salesUserRows=salesUserRows.map(u=>u.uid===r.user.uid?r.user:u);return r;});
+  });
+
+  // r44: Browser back/forward. Every page of the app gets its own entry in the browser history
+  // (google.script.history in the Apps Script web app). A page is described by a small route object;
+  // the hash in the address bar allows reload and bookmarks of the same page.
+  let salesHistoryKey='',salesHistoryInitial=null,salesHistoryInitialDone=false,salesHistoryReplaceNext=false,salesHistoryPending=null;
+  let salesDirtyRoute='',salesDirtyForm='',salesSubmitPending=false;
+  const salesPageNames={home:'Mein Tag',reviews:'Meine Änderungen',magazine:'Magazinverkauf',customers:'Kunden',contacts:'Ansprechpartner',invoices:'Buchungshistorie',reminders:'Wiedervorlagen',import:'Datenabgleich',admin:'Verwaltung',company:'Kundenakte',business:'Stammdaten bearbeiten',preview:'Schreibauftrag',test:'Aufträge und Firmen',new:'Firma anlegen',change:'Änderung testen',unassigned:'Nicht zugeordnete Belege'};
+  const salesRouteViews=new Set(Object.keys(salesPageNames));
+  // Unit tests run parts of this script without a browser window; everything here then stays inactive.
+  const salesBrowser=typeof window!=='undefined'&&typeof document!=='undefined'&&typeof document.createElement==='function';
+  function salesHistoryApi(){return salesBrowser?window.google?.script?.history||null:null;}
+  function salesRoute(){
+    if(view==='company')return {view,id:String(selected??'')};
+    if(view==='preview')return {view,id:String(preview?.job?.id||'')};
+    if(view==='business')return {view,id:String(selected??''),editor:typeof businessEditorRequest!=='undefined'?businessEditorRequest:null};
+    if(view==='change')return {view,id:String(formDraft?.id||'')};
+    return {view};
+  }
+  function salesRouteKey(r){return r?JSON.stringify([r.view,r.id||'',r.editor?[r.editor.companyId,r.editor.entity,r.editor.targetId]:null]):'';}
+  function salesRouteHash(r){
+    if(r.view==='business'&&r.editor)return 'business='+[r.editor.companyId,r.editor.entity,r.editor.targetId??''].map(v=>encodeURIComponent(String(v))).join('~');
+    return r.id?r.view+'='+encodeURIComponent(r.id):r.view;
+  }
+  function salesRouteFromHash(hash){
+    const text=String(hash||'').replace(/^#/,'');if(!text)return null;
+    const at=text.indexOf('='),name=at<0?text:text.slice(0,at),rest=at<0?'':text.slice(at+1);
+    if(!salesRouteViews.has(name))return null;
+    try{
+      if(name==='business'){const [companyId,entity,targetId]=rest.split('~').map(decodeURIComponent);return companyId&&entity?{view:name,id:companyId,editor:{companyId,entity,targetId:targetId||undefined}}:null;}
+      const id=decodeURIComponent(rest);if(['company','preview','change'].includes(name)&&!id)return null;
+      return id?{view:name,id}:{view:name};
+    }catch(_){return null;}
+  }
+  function salesRouteValid(r){return !!r&&typeof r==='object'&&salesRouteViews.has(r.view);}
+  function salesRouteLabel(r){
+    if(!r)return '';
+    const name=salesPageNames[r.view]||r.view;
+    if((r.view==='company'||r.view==='business')&&detail?.company?.name&&[String(detail.company.id),String(detail.company.hqId)].includes(String(r.id)))return name+' · '+detail.company.name;
+    return r.id?name+' · '+r.id:name;
+  }
+  function salesPageReady(){return !!state&&state.release===APP_RELEASE&&(!salesUsesLogin()||!!salesLoginSession)&&!(salesUsesLogin()&&salesNewRelease);}
+  // Called after every render. Writes a history entry when the shown page changed.
+  function salesHistoryAfterRender(){
+    if(!salesBrowser)return;
+    if(typeof salesFeedbackAfterRender==='function')salesFeedbackAfterRender();
+    if(busy||!salesPageReady())return;
+    if(salesSubmitPending){salesSubmitPending=false;if(!error){salesDirtyRoute='';salesDirtyForm='';}}
+    if(!salesHistoryInitialDone){
+      if(salesHistoryInitial===null)return; // location still unknown; the callback renders again
+      salesHistoryInitialDone=true;const target=salesHistoryInitial;
+      if(target&&salesRouteKey(target)!==salesRouteKey(salesRoute())){salesHistoryReplaceNext=true;salesHistoryKey=salesRouteKey(target);salesOpenRoute(target);return;}
+    }
+    if(salesHistoryPending){const target=salesHistoryPending;salesHistoryPending=null;salesHistoryNavigate(target);return;}
+    const route=salesRoute(),key=salesRouteKey(route),api=salesHistoryApi();
+    if(typeof salesFeedbackPage==='function')salesFeedbackPage(route,key);
+    if(key===salesHistoryKey&&!salesHistoryReplaceNext)return;
+    const replace=salesHistoryReplaceNext||!salesHistoryKey;salesHistoryReplaceNext=false;salesHistoryKey=key;
+    salesDirtyRoute='';salesDirtyForm='';
+    if(!api)return;
+    try{api[replace?'replace':'push'](route,{},salesRouteHash(route));}catch(_){}
+  }
+  function salesOpenRoute(route){
+    return act(async()=>{
+      search='';message='';
+      if(route.view==='company'){historyFilter='all';selected=route.id;detail=await loadCompany(route.id);if(detail?.company?.localDraftId)selected=detail.company.id;view='company';return;}
+      if(route.view==='preview'){preview=await rpc('getSalesJobPreview',route.id);view='preview';return;}
+      if(route.view==='business'){
+        if(!route.editor){selected=route.id;detail=await loadCompany(route.id);view='company';return;}
+        detail=await loadCompany(route.editor.companyId);selected=detail?.company?.id??route.id;
+        businessEditor=await rpc('getSalesEditor',route.editor);businessEditorRequest=route.editor;customerFormDrafts.delete('edit_'+route.editor.companyId);view='business';return;
+      }
+      if(route.view==='change'){formDraft=state.drafts.find(d=>d.id===route.id)||null;if(!formDraft){await openView('test');return;}detail=await loadCompany(formDraft.hqId);view='change';return;}
+      if(route.view==='unassigned'){unassignedData=await rpc('getSalesUnassigned');view='unassigned';return;}
+      await openView(route.view);
+    });
+  }
+  // A page left via back/forward while a form holds unsaved input asks first.
+  function salesHasUnsavedInput(){
+    if(!salesDirtyRoute||salesDirtyRoute!==salesHistoryKey||!salesDirtyForm)return false;
+    return !!root.querySelector('form[data-form="'+CSS.escape(salesDirtyForm)+'"]');
+  }
+  function salesHistoryNavigate(target){
+    if(!salesRouteValid(target))return;
+    if(salesRouteKey(target)===salesHistoryKey)return;
+    if(busy){salesHistoryPending=target;return;}
+    const current=salesRoute(),leave=()=>{salesDirtyRoute='';salesDirtyForm='';salesHistoryKey=salesRouteKey(target);salesHistoryReplaceNext=true;salesOpenRoute(target);};
+    if(!salesHasUnsavedInput()){leave();return;}
+    salesConfirmLeave(ok=>{
+      if(ok){leave();return;}
+      // Stay: the browser already moved, so the current page goes back on top of the history.
+      const api=salesHistoryApi();try{api?.push(current,{},salesRouteHash(current));}catch(_){}
+    });
+  }
+  function salesConfirmLeave(done){
+    const host=salesFeedbackHost(),dialog=host.querySelector('[data-leave-dialog]');
+    if(dialog.open){done(false);return;}
+    const finish=ok=>{dialog.onclose=null;if(dialog.open)dialog.close();done(ok);};
+    dialog.querySelector('[data-leave="discard"]').onclick=()=>finish(true);
+    dialog.querySelector('[data-leave="stay"]').onclick=()=>finish(false);
+    dialog.onclose=()=>done(false);dialog.oncancel=e=>{e.preventDefault();finish(false);};
+    dialog.showModal();dialog.querySelector('[data-leave="stay"]').focus();
+  }
+  (function salesHistoryStart(){
+    const api=salesHistoryApi();
+    if(api?.setChangeHandler){try{api.setChangeHandler(e=>{const target=salesRouteValid(e?.state)?e.state:salesRouteFromHash(e?.location?.hash);if(!target)return;if(!salesPageReady()||!salesHistoryInitialDone){salesHistoryInitial=target;return;}salesHistoryNavigate(target);});}catch(_){}}
+    const url=salesBrowser?window.google?.script?.url:null;
+    if(url?.getLocation){try{url.getLocation(location=>{salesHistoryInitial=salesRouteFromHash(location?.hash)||false;if(state&&!busy)render();});}catch(_){salesHistoryInitial=false;}}
+    else salesHistoryInitial=false;
+  })();
+  function salesTrackInput(e){
+    const form=e.target?.closest?.('form[data-form]');if(!form||!root.contains(form))return;
+    if(['project-search','company-search'].includes(form.dataset.form)||e.target.type==='search')return;
+    salesDirtyRoute=salesHistoryKey;salesDirtyForm=form.dataset.form;
+  }
+  if(salesBrowser){
+    root.addEventListener('input',salesTrackInput,true);root.addEventListener('change',salesTrackInput,true);
+    root.addEventListener('submit',e=>{if(e.target?.dataset?.form===salesDirtyForm)salesSubmitPending=true;},true);
+  }
+
+  // r44: Feedback button (top right, always visible in the app) with a small dialog. The dialog lives outside
+  // the re-rendered app area, so typed text and the page underneath stay untouched while it is open.
+  const salesFeedbackLog={pages:[],clicks:[],errors:[]};
+  let salesFeedbackHostNode=null,salesFeedbackRequest='',salesFeedbackSending=false,salesFeedbackToastTimer=null,salesFeedbackLastKey='',salesFeedbackLastError='';
+  let feedbackSettings=null,feedbackSettingsLoading=false,feedbackRows=null,feedbackRowsOpen=false,feedbackRowsLoading=false,feedbackAdminError='';
+  function salesFeedbackPush(list,row){list.push({at:new Date().toISOString(),...row});if(list.length>15)list.shift();}
+  function salesFeedbackNewRequest(){return Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,'0')).join('');}
+  function salesFeedbackHost(){
+    if(salesFeedbackHostNode)return salesFeedbackHostNode;
+    const host=document.createElement('div');host.id='sales-feedback';host.hidden=true;
+    host.innerHTML='<button type="button" class="sf-open" data-feedback-open aria-haspopup="dialog">Feedback</button>'+
+      '<dialog class="sf-dialog" data-feedback-dialog aria-labelledby="sf-title"><form method="dialog" data-feedback-form><h2 id="sf-title">Feedback senden</h2>'+
+      '<p class="sf-muted">Beschreibe kurz, was gerade passiert ist oder was nicht funktioniert. Die aktuelle Seite, deine letzten Klicks und Fehlermeldungen werden automatisch mitgeschickt.</p>'+
+      '<label class="sf-label" for="sf-text">Was ist passiert?</label><textarea id="sf-text" name="text" maxlength="5000"></textarea>'+
+      '<p class="sf-error" data-feedback-error role="alert" hidden></p>'+
+      '<div class="sf-actions"><button type="button" class="sf-button" data-feedback-cancel>Abbrechen</button><button type="submit" class="sf-button sf-primary" data-feedback-send>Absenden</button></div></form></dialog>'+
+      '<dialog class="sf-dialog" data-leave-dialog aria-labelledby="sf-leave-title"><h2 id="sf-leave-title">Ungespeicherte Eingaben verwerfen?</h2>'+
+      '<p class="sf-muted">Auf dieser Seite gibt es Eingaben, die noch nicht gespeichert sind. Wenn du die Seite verlässt, gehen sie verloren.</p>'+
+      '<div class="sf-actions"><button type="button" class="sf-button" data-leave="stay">Auf der Seite bleiben</button><button type="button" class="sf-button sf-primary" data-leave="discard">Verwerfen und Seite verlassen</button></div></dialog>'+
+      '<div class="sf-toast" data-feedback-toast role="status" aria-live="polite" hidden></div>';
+    document.body.appendChild(host);salesFeedbackHostNode=host;
+    const dialog=host.querySelector('[data-feedback-dialog]'),form=host.querySelector('[data-feedback-form]'),text=host.querySelector('textarea');
+    host.querySelector('[data-feedback-open]').addEventListener('click',()=>{
+      if(dialog.open)return;salesFeedbackError('');if(!salesFeedbackRequest)salesFeedbackRequest=salesFeedbackNewRequest();
+      salesFeedbackLog.openedAt=new Date().toISOString();dialog.showModal();text.focus();
+    });
+    host.querySelector('[data-feedback-cancel]').addEventListener('click',()=>{if(salesFeedbackSending)return;salesFeedbackClose(true);});
+    dialog.addEventListener('cancel',e=>{e.preventDefault();if(!salesFeedbackSending)salesFeedbackClose(true);});
+    form.addEventListener('submit',e=>{e.preventDefault();salesFeedbackSend();});
+    text.addEventListener('input',()=>salesFeedbackError(''));
+    return host;
+  }
+  function salesFeedbackClose(discard){
+    const host=salesFeedbackHost(),dialog=host.querySelector('[data-feedback-dialog]');
+    if(discard){host.querySelector('textarea').value='';salesFeedbackRequest='';}
+    salesFeedbackError('');if(dialog.open)dialog.close();
+    host.querySelector('[data-feedback-open]').focus({preventScroll:true});
+  }
+  function salesFeedbackError(text){const p=salesFeedbackHost().querySelector('[data-feedback-error]');p.textContent=text;p.hidden=!text;}
+  function salesFeedbackToast(text){
+    const t=salesFeedbackHost().querySelector('[data-feedback-toast]');t.textContent=text;t.hidden=false;
+    clearTimeout(salesFeedbackToastTimer);salesFeedbackToastTimer=setTimeout(()=>{t.hidden=true;},6000);
+  }
+  function salesFeedbackContext(){
+    const route=salesRoute(),main=root.querySelector('.m-main');
+    const customer=['company','business'].includes(view)&&detail?.company?[detail.company.name,detail.company.hqId?'HQ-ID '+detail.company.hqId:detail.company.id].filter(Boolean).join(' · '):'';
+    return {
+      page:{label:salesRouteLabel(route),hash:salesRouteHash(route),heading:main?.querySelector('h1')?.textContent?.trim()||'',status:root.querySelector('.m-status')?.textContent?.trim()||'',customer},
+      pages:salesFeedbackLog.pages.slice(-10),clicks:salesFeedbackLog.clicks.filter(c=>!salesFeedbackLog.openedAt||c.at<=salesFeedbackLog.openedAt).slice(-10),errors:salesFeedbackLog.errors.slice(-10),
+      client:{release:APP_RELEASE,agent:navigator.userAgent,language:navigator.language,screen:screen.width+'×'+screen.height,window:innerWidth+'×'+innerHeight,theme:theme==='dark'?'dunkel':'hell',timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'',online:navigator.onLine!==false}
+    };
+  }
+  async function salesFeedbackSend(){
+    if(salesFeedbackSending)return;
+    const host=salesFeedbackHost(),text=host.querySelector('textarea'),value=text.value.trim();
+    if(value.length<3){salesFeedbackError('Bitte kurz beschreiben, was passiert ist.');text.focus();return;}
+    salesFeedbackSending=true;salesFeedbackError('');
+    const buttons=host.querySelectorAll('[data-feedback-dialog] button'),send=host.querySelector('[data-feedback-send]');
+    buttons.forEach(b=>b.disabled=true);send.textContent='Wird gesendet …';
+    try{
+      const r=await rpc('submitSalesFeedback',{requestId:salesFeedbackRequest||salesFeedbackNewRequest(),text:value,context:salesFeedbackContext()});
+      salesFeedbackClose(true);salesFeedbackToast(r?.message||'Danke! Dein Feedback wurde gesendet.');
+      if(feedbackRows)feedbackRows=null;
+    }catch(e){salesFeedbackError((e?.message||'Feedback konnte nicht gesendet werden.')+' Dein Text bleibt erhalten. Bitte erneut versuchen.');}
+    finally{salesFeedbackSending=false;buttons.forEach(b=>b.disabled=false);send.textContent='Absenden';}
+  }
+  // Called from salesHistoryAfterRender after every render.
+  function salesFeedbackAfterRender(){
+    const host=salesFeedbackHost(),ready=salesPageReady();
+    host.hidden=!ready;host.dataset.theme=theme;
+    if(!ready){const d=host.querySelector('[data-feedback-dialog]');if(d.open&&!salesFeedbackSending)d.close();}
+    if(error&&error!==salesFeedbackLastError)salesFeedbackPush(salesFeedbackLog.errors,{text:String(error).slice(0,500)});
+    salesFeedbackLastError=error||'';
+  }
+  function salesFeedbackPage(route,key){
+    if(key===salesFeedbackLastKey)return;salesFeedbackLastKey=key;
+    salesFeedbackPush(salesFeedbackLog.pages,{label:salesRouteLabel(route)});
+    if(route.view==='admin'&&!feedbackSettings&&!feedbackSettingsLoading&&salesCan('settings.read'))salesFeedbackLoadSettings();
+  }
+  if(salesBrowser)document.addEventListener('click',e=>{
+    const el=e.target?.closest?.('button,a,summary,[data-action],input[type="checkbox"],input[type="radio"],select');
+    if(!el||el.closest('#sales-feedback'))return;
+    const label=(el.getAttribute('aria-label')||el.textContent||el.value||el.name||'').replace(/\s+/g,' ').trim().slice(0,80);
+    salesFeedbackPush(salesFeedbackLog.clicks,{label,action:el.dataset?.action||'',target:el.dataset?.id||'',page:salesPageNames[view]||view});
+  },true);
+  if(salesBrowser)window.addEventListener('error',e=>{if(e?.message)salesFeedbackPush(salesFeedbackLog.errors,{text:('Skriptfehler: '+e.message).slice(0,500)});});
+  if(salesBrowser)window.addEventListener('unhandledrejection',e=>{salesFeedbackPush(salesFeedbackLog.errors,{text:('Unbehandelter Fehler: '+(e?.reason?.message||e?.reason||'')).slice(0,500)});});
+
+  // Verwaltung: recipients and the list of received feedback.
+  async function salesFeedbackLoadSettings(){
+    feedbackSettingsLoading=true;
+    try{feedbackSettings=await rpc('getSalesFeedbackSettings');feedbackAdminError='';}
+    catch(e){feedbackAdminError=e?.message||'Feedback-Einstellungen konnten nicht geladen werden.';}
+    finally{feedbackSettingsLoading=false;if(view==='admin'&&!busy)render();}
+  }
+  async function salesFeedbackLoadRows(){
+    if(feedbackRowsLoading)return;feedbackRowsLoading=true;if(!busy)render();
+    try{const r=await rpc('listSalesFeedback');feedbackRows=r.rows||[];feedbackSettings={recipients:r.recipients||[]};feedbackAdminError='';}
+    catch(e){feedbackAdminError=e?.message||'Feedback konnte nicht geladen werden.';}
+    finally{feedbackRowsLoading=false;if(view==='admin'&&!busy)render();}
+  }
+  function feedbackMailLabel(mail){
+    if(mail?.state==='sent')return tag('E-Mail gesendet','good')+' <small>an '+esc((mail.recipients||[]).join(', '))+'</small>';
+    if(mail?.state==='noRecipients')return tag('Keine E-Mail · kein Empfänger hinterlegt','warn');
+    return tag('E-Mail fehlgeschlagen','warn')+(mail?.message?' <small>'+esc(mail.message)+'</small>':'');
+  }
+  function feedbackAdminPanel(){
+    if(!salesCan('settings.read'))return '';
+    const edit=salesCan('settings.edit'),recipients=feedbackSettings?.recipients;
+    const settings=!feedbackSettings?'<p class="m-muted">'+(feedbackSettingsLoading?'Empfänger werden geladen …':'Empfänger noch nicht geladen.')+'</p>'+(feedbackSettingsLoading?'':button('Empfänger laden','feedback-settings-load')):
+      edit?'<form data-form="feedback-settings" class="m-form"><label class="m-field m-full">Empfänger für Feedback (eine E-Mail-Adresse pro Zeile)<textarea name="recipients">'+esc(recipients.join('\n'))+'</textarea></label><p class="m-muted m-full">Jedes Feedback geht an alle Adressen. Absender ist das Google-Konto, mit dem die App bereitgestellt ist. „Antworten“ geht an die Person, die das Feedback geschickt hat.</p><div class="m-full"><button class="m-button m-primary" '+(busy?'disabled':'')+'>Empfänger speichern</button></div></form>':
+      '<p>Empfänger: '+esc(recipients.join(', ')||'Keine hinterlegt')+'</p>';
+    const rows=feedbackRows||[];
+    const list=feedbackRowsLoading&&!feedbackRows?'<p class="m-muted">Feedback wird geladen …</p>':!feedbackRows?'':rows.length?rows.map(r=>'<details class="m-plan" data-feedback-row="'+esc(r.id)+'"><summary>'+esc(new Date(r.createdAt).toLocaleString('de-DE'))+' · '+esc(r.author)+(r.pageLabel?' · '+esc(r.pageLabel):'')+' — '+esc(r.text.length>90?r.text.slice(0,90)+' …':r.text)+'</summary><p class="m-detail">'+esc(r.text)+'</p><p>'+feedbackMailLabel(r.mail)+'</p><details><summary>Alle mitgeschickten Angaben</summary><pre class="m-detail">'+esc(r.report||'')+'</pre></details></details>').join(''):empty('Noch kein Feedback eingegangen.');
+    return '<section class="m-panel m-section" data-feedback-admin><div class="m-panel-head"><h2>Feedback</h2></div><div class="m-panel-body">'+(feedbackAdminError?'<p class="m-error" role="alert">'+esc(feedbackAdminError)+'</p>':'')+settings+
+      '<details data-feedback-list '+(feedbackRowsOpen?'open':'')+'><summary>Eingegangenes Feedback'+(feedbackRows?' ('+rows.length+')':'')+'</summary>'+(feedbackRows?'<div class="m-test-actions">'+button('Liste neu laden','feedback-rows-load')+'</div>':'')+list+(feedbackRows?'<p class="m-muted">Die Liste zeigt die letzten 100 Einträge. Ältere Einträge bleiben in Firebase archiviert.</p>':'')+'</details></div></section>';
+  }
+  root.addEventListener('toggle',e=>{
+    if(!e.target?.matches?.('[data-feedback-list]'))return;
+    // Re-rendering an open list also fires "toggle"; only a real change by the user loads.
+    if(e.target.open===feedbackRowsOpen)return;feedbackRowsOpen=e.target.open;if(feedbackRowsOpen&&!feedbackRows&&!feedbackRowsLoading)salesFeedbackLoadRows();
+  },true);
+  root.addEventListener('click',e=>{
+    const b=e.target.closest('[data-action="feedback-settings-load"],[data-action="feedback-rows-load"]');if(!b||busy)return;e.stopImmediatePropagation();
+    if(b.dataset.action==='feedback-settings-load')salesFeedbackLoadSettings();else{feedbackRows=null;salesFeedbackLoadRows();}
+  });
+  root.addEventListener('submit',e=>{
+    if(e.target.dataset.form!=='feedback-settings')return;e.preventDefault();e.stopImmediatePropagation();if(busy)return;
+    const recipients=e.target.elements.recipients.value;
+    act(async()=>{const r=await rpc('saveSalesFeedbackSettings',{recipients});feedbackSettings={recipients:r.recipients};return r;},{preserve:true});
   });
 
   root.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b)return;const a=b.dataset.action,id=b.dataset.id;if(a==='pause-import'){v1Click(a,id);return;}if(busy)return;if(deleteClick(a,id))return;if(v1Click(a,id))return;if(a==='theme'){theme=theme==='dark'?'light':'dark';root.dataset.theme=theme;b.textContent=theme==='dark'?'Helle Ansicht':'Dunkle Ansicht';try{localStorage.setItem('sales-theme',theme);}catch(_){}return;}if(a==='nav')return act(async()=>{search='';message='';await openView(id);});
