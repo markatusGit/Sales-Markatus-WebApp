@@ -2261,3 +2261,7 @@ Umsetzung r47:
 ### Veröffentlichung v0.47.0
 
 Veröffentlichung v0.47.0: Apps-Script-Version 81, bestehende Bereitstellung beibehalten. Quellcommit b59f3619d8a9c39820ebd5a63b586326335710a6. Syntax-, Logik- und Browserprüfungen bestanden; Google-Codevergleich bestanden. GitHub-Sicherung/Tag werden anschließend ausgeführt und durch release:verify geprüft. Keine Skripteigenschaften oder Zugriffs-/Ausführungseinstellungen durch diese Veröffentlichung verändert. Live-Funktionstest gesondert dokumentieren. Zeitpunkt: 2026-12-01T13:29:50.625Z.
+
+### Veröffentlichung v0.48.0
+
+Veröffentlichung v0.48.0: Apps-Script-Version 82, bestehende Bereitstellung beibehalten. Quellcommit 936fb121bc2290b15f42a0cea4d9b50d9096fd74. Syntax-, Logik- und Browserprüfungen bestanden; Google-Codevergleich bestanden. GitHub-Sicherung/Tag werden anschließend ausgeführt und durch release:verify geprüft. Keine Skripteigenschaften oder Zugriffs-/Ausführungseinstellungen durch diese Veröffentlichung verändert. Live-Funktionstest gesondert dokumentieren. Zeitpunkt: 2026-12-01T19:25:03.817Z.
