@@ -507,3 +507,5 @@ Veröffentlichungsnachweis für v0.42.3: Google-Version 73; 2026-11-26T11:08:03.
 Veröffentlichungsnachweis für v0.43.0: Google-Version 74; 2026-11-26T13:27:31.901Z. Details in deployment.json.
 
 Veröffentlichungsnachweis für v0.43.1: Google-Version 75; 2026-11-26T14:23:28.166Z. Details in deployment.json.
+
+Veröffentlichungsnachweis für v0.44.0: Google-Version 76; 2026-12-01T08:15:27.486Z. Details in deployment.json.

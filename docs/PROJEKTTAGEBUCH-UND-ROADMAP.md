@@ -2086,3 +2086,7 @@ Umsetzung r44:
 - Neue Script Property `SALES_FEEDBACK_EMAILS`. Sie wird von der App selbst über die Verwaltung gesetzt, nicht von Hand. Ausführung und Zugriff der Bereitstellung bleiben unverändert.
 
 **Lokal geprüft:** `sales-app/test-feedback.cjs` (Versand, Wiederholung, fehlende Empfänger, Mailfehler, Größenbegrenzung, 100er-Liste, Rechte, kein Aufruf am Anmeldeschutz vorbei) und `sales-app/test-navigation-browser.cjs` (Zurück/Vor, Rückfrage bei ungespeicherter Eingabe, Lesezeichen-Adresse, Feedback-Fenster, Mailinhalt, Liste in der Verwaltung). Gefunden und behoben: Auf der Kundenakte im Handyformat lag der Feedback-Button über „Helle Ansicht“. `test-auth-browser.cjs` prüft jetzt alle Adresswechsel statt nur des letzten. `npm test` vollständig bestanden.
+
+### Veröffentlichung v0.44.0
+
+Veröffentlichung v0.44.0: Apps-Script-Version 76, bestehende Bereitstellung beibehalten. Quellcommit d8ee88a99d25dcdf193f96fd58cfe47b496b58c4. Syntax-, Logik- und Browserprüfungen bestanden; Google-Codevergleich bestanden. GitHub-Sicherung/Tag werden anschließend ausgeführt und durch release:verify geprüft. Keine Skripteigenschaften oder Zugriffs-/Ausführungseinstellungen durch diese Veröffentlichung verändert. Live-Funktionstest gesondert dokumentieren. Zeitpunkt: 2026-12-01T08:15:27.486Z.
