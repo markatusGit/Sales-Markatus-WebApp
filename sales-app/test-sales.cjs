@@ -1,6 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 // Legacy regression suite deliberately exercises the private pre-migration mode.
-const source=['Sales.gs','SalesFields.gs','SalesBusiness.gs','SalesCommunication.gs','SalesReminders.gs','SalesDelete.gs','SalesAuth.gs','SalesAuthorization.gs','SalesFeedback.gs','SalesPermissions.js'].map(n=>fs.readFileSync(__dirname+'/'+n,'utf8')).join('\n').replace('const SALES_AUTH_REQUIRE_FIREBASE=true;','const SALES_AUTH_REQUIRE_FIREBASE=false;');
+const source=['Sales.gs','SalesFields.gs','SalesBusiness.gs','SalesCommunication.gs','SalesReminders.gs','SalesDelete.gs','SalesAuth.gs','SalesAuthorization.gs','SalesFeedback.gs','SalesScope.gs','SalesPermissions.js'].map(n=>fs.readFileSync(__dirname+'/'+n,'utf8')).join('\n').replace('const SALES_AUTH_REQUIRE_FIREBASE=true;','const SALES_AUTH_REQUIRE_FIREBASE=false;');
 function readUi(){return fs.readFileSync(__dirname+'/../hq-benchmark/Sales.html','utf8');}
 let count=0;
 function test(name,fn){fn();console.log('PASS',name);count++;}
@@ -41,7 +41,7 @@ function fixture(){
     else throw new Error('Unexpected external mutation '+path);
     return {getResponseCode:()=>200,getContentText:()=>JSON.stringify(result)};
   }};
-  db['sales_meta/catalog']={customerFormVersion:1,customerFormCheckedAt:new Date().toISOString(),companyFieldsVersion:1,users:[{id:1,name:'Test User'}],types:[{id:2,name:'Interessent'},{id:3,name:'Kunde'}],subsystems:[{id:4,name:'Testbereich'}],fields:[{name:'Kundenherkunft',type:'DropdownCheckbox'}],industries:['App','Medien','New','Technik'],salutations:['Frau','Herr']};
+  db['sales_meta/catalog']={customerFormVersion:1,customerFormCheckedAt:new Date().toISOString(),companyFieldsVersion:1,users:[{id:1,name:'Test User'}],types:[{id:2,name:'Interessent'},{id:3,name:'Kunde'}],subsystems:[{id:4,name:'Markatus'}],fields:[{name:'Kundenherkunft',type:'DropdownCheckbox'}],industries:['App','Medien','New','Technik'],salutations:['Frau','Herr']};
   const input={name:'TEST Integration',kind:'Interessent',responsibleUserId:'1',subsystemId:'4',street:'Testweg',houseNumber:'1',zipCode:'00000',city:'Testort',country:'DE',firstName:'Test',lastName:'Kontakt',addressOrigin:'Sonstige',addressOriginOther:'Manueller Test'};
   return {ctx,db,props,remote,calls,input,setEmail:x=>email=x,loseResponse:()=>failAfterCreate=true};
 }
@@ -62,7 +62,8 @@ test('Google identity must be present even for a configured account',()=>{const 
 test('ordinary Firebase state request never contacts HQ',()=>{const f=fixture();f.ctx.getSalesState();assert.equal(f.calls.length,0);});
 test('only admin edits access; removal of admin prohibited; case normalized',()=>{const f=fixture();assert.throws(()=>f.ctx.saveSalesAccess('x@example.invalid'),/Administrator/);f.ctx.saveSalesAccess('pp@markatus.de\nTEST@example.invalid');f.setEmail('test@example.invalid');assert.equal(f.ctx.getSalesState().user.admin,false);assert.throws(()=>f.ctx.saveSalesAccess('test@example.invalid'),/Zugriff/);});
 test('real pilot firms cannot become write targets via client supplied IDs',()=>{const f=fixture();const created=f.ctx.saveSalesCompany({...f.input,name:'Ordinary company'});assert.ok(created.id);assert.equal(f.db['sales_drafts/'+created.id].testOnly,undefined);assert.throws(()=>f.ctx.saveSalesCompanyChange({draftId:'real',hqId:999}),/Firmen/);assert.equal(f.calls.length,0);});
-test('Sonstige requires free text, valid responsible and subsystem IDs required',()=>{const f=fixture();assert.throws(()=>f.ctx.saveSalesTestCompany({...f.input,addressOriginOther:''}),/Pflichtfeld/);assert.throws(()=>f.ctx.saveSalesTestCompany({...f.input,responsibleUserId:999}),/Benutzer/);assert.throws(()=>f.ctx.saveSalesTestCompany({...f.input,subsystemId:999}),/Unternehmensbereich/);});
+test('Sonstige requires free text, valid responsible and subsystem IDs required',()=>{const f=fixture();assert.throws(()=>f.ctx.saveSalesTestCompany({...f.input,addressOriginOther:''}),/Pflichtfeld/);assert.throws(()=>f.ctx.saveSalesTestCompany({...f.input,responsibleUserId:999}),/Benutzer/);f.ctx.saveSalesTestCompany({...f.input,subsystemId:999});const draft=Object.entries(f.db).find(([k])=>k.startsWith('sales_drafts/'))[1];assert.deepEqual([...draft.company.subsystemIds],[4],'r45: always Markatus');
+  const g=fixture();g.db['sales_meta/catalog'].subsystems=[{id:4,name:'Andere'}];assert.throws(()=>g.ctx.saveSalesTestCompany(g.input),/Subsystem „Markatus“/);});
 test('company and contact are visible from Firebase immediately, before any HQ write',()=>{const f=fixture(),r=f.ctx.saveSalesTestCompany(f.input),state=f.ctx.getSalesState(),detail=f.ctx.getSalesCompany('draft_'+r.id);assert.equal(f.db['sales_jobs/'+r.id].state,'pending');assert.equal(f.db['sales_drafts/'+r.id].kind,'Interessent');assert.equal(state.localCompanies[0].id,'draft_'+r.id);assert.equal(state.localCompanies[0].syncState,'pending');assert.equal(detail.company.name,f.input.name);assert.equal(detail.contacts[0].firstName,f.input.firstName);assert.equal(detail.contacts[0].lastName,f.input.lastName);assert.equal(f.calls.length,0);});
 test('contact names are required so entered contact data is never silently dropped',()=>{const f=fixture();assert.throws(()=>f.ctx.saveSalesTestCompany({...f.input,firstName:'',lastName:'',eMail:'test@example.invalid'}),/Vor- und Nachname/);assert.throws(()=>f.ctx.saveSalesTestCompany({...f.input,lastName:''}),/Vor- und Nachname/);assert.equal(f.calls.length,0);});
 test('creation sequences company then contact with returned ID and verifies them',()=>{const f=fixture(),r=f.ctx.saveSalesTestCompany(f.input);
@@ -519,7 +520,7 @@ test('UI shows a new Firebase company and its contact before HQ has assigned an 
   const preboot=script.slice(0,script.lastIndexOf("  act(async()=>{state=await rpc('getSalesLeanState');loadedViews.add('home');});"));
   const root={dataset:{},innerHTML:'',addEventListener(){},querySelectorAll:()=>[],querySelector:()=>null},company={id:'draft_test-1',localDraftId:'test-1',hqId:null,name:'TEST Lokal',industrialSector:'Technik',description:'',homepageDisplay:'https://test.invalid',companyTypes:[{name:'Interessent'}],responsibleUsers:[{firstName:'Test'}],defaultAddress:{street:'Testweg',houseNumber:'1',zipCode:'00000',city:'Testort',country:'DE'},customFields:[],syncState:'pending'};
   const contact={firstName:'Ada',lastName:'Test',salutation:'Frau',eMail:'ada@example.invalid'};
-  const state={release:'2026-12-01-r44.1',user:{email:'test@example.invalid',admin:true},edition:null,catalog:{},drafts:[{id:'test-1',company:{name:company.name},contact}],localCompanies:[company],jobs:[{id:'test-1',kind:'createCompany',state:'pending',name:company.name,createdAt:'2026-09-26'}]};
+  const state={release:'2026-12-01-r45',user:{email:'test@example.invalid',admin:true},edition:null,catalog:{},drafts:[{id:'test-1',company:{name:company.name},contact}],localCompanies:[company],jobs:[{id:'test-1',kind:'createCompany',state:'pending',name:company.name,createdAt:'2026-09-26'}]};
   const sandbox={document:{getElementById:()=>root},localStorage:{getItem:()=>null},setInterval(){}};
   vm.runInNewContext(preboot+`state=${JSON.stringify(state)};view='customers';render();globalThis.customers=root.innerHTML;view='contacts';render();globalThis.contacts=root.innerHTML;selected='draft_test-1';detail={company:${JSON.stringify(company)},contacts:[${JSON.stringify(contact)}]};view='company';render();globalThis.companyView=root.innerHTML;})();`,sandbox);
   assert.ok(sandbox.customers.includes('TEST Lokal'));assert.ok(sandbox.customers.includes('Nach Namen suchen'));assert.ok(!sandbox.customers.includes('v1History'));
@@ -580,7 +581,7 @@ test('startup guard replaces a stalled static screen with a useful release hint'
   assert.equal(timers.length,1);
   timers[0]();
   assert.ok(root.innerHTML.includes('App-Start fehlgeschlagen'));
-  assert.ok(root.innerHTML.includes('2026-12-01-r44.1'));
+  assert.ok(root.innerHTML.includes('2026-12-01-r45'));
   window.__salesStarted=true;root.innerHTML='App läuft';timers[0]();
   assert.equal(root.innerHTML,'App läuft');
 });

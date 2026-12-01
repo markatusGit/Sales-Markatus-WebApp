@@ -27,7 +27,7 @@ function salesCustomerValidate_(value,base,catalog){
   if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!allowed.includes(k)))throw Error('Unbekannte Kundenfelder.');
   const limits={name:150,industrialSector:150,description:20000,street:150,houseNumber:30,zipCode:20,city:100,country:2,erstelldatum:10},out={};for(const k of Object.keys(limits))out[k]=salesText_(value[k],limits[k],['name','street','zipCode','city','country'].includes(k));
   out.homepage=salesWebsiteInput_(value.homepage);out.country=out.country.toUpperCase();if(!/^[A-Z]{2}$/.test(out.country))throw Error('Land bitte als zweistelliges ISO-Kürzel eingeben.');
-  for(const [key,list] of [['companyTypeId','types'],['subsystemId','subsystems'],['responsibleUserId','users']]){out[key]=String(salesId_(value[key]));if(!(catalog[list]||[]).some(x=>String(x.id)===out[key])&&out[key]!==String(base[key]||''))throw Error('Bitte eine gültige HQ-Auswahl treffen: '+key);}
+  for(const [key,list] of [['companyTypeId','types'],['subsystemId','subsystems'],['responsibleUserId','users']]){if(key==='subsystemId'&&String(value[key]??'')===String(base[key]||'')){out[key]=String(base[key]||'');continue;}out[key]=String(salesId_(value[key]));if(!(catalog[list]||[]).some(x=>String(x.id)===out[key])&&out[key]!==String(base[key]||''))throw Error('Bitte eine gültige HQ-Auswahl treffen: '+key);}
   const industry=(catalog.industries||[]).find(x=>x.toLocaleLowerCase('de')===out.industrialSector.toLocaleLowerCase('de'));
   if(out.industrialSector&&!industry&&out.industrialSector!==base.industrialSector&&value.newIndustry!==true&&value.newIndustry!=='true')throw Error('Neue Branche bitte über „Neue Branche anlegen“ hinzufügen.');out.industrialSector=industry||out.industrialSector;
   // Hidden creation default must never overwrite an existing customer's origin.
@@ -60,7 +60,8 @@ function salesCustomerSave_(input,user){
   const source=salesCustomerSource_(ref),catalog=salesRead_('sales_meta/catalog');if(!catalog)throw Error('HQ-Auswahllisten fehlen.');
   if(source.draft?.lastCustomerForm?.request===request){if(source.draft.lastCustomerForm.signature!==signature||source.draft.lastCustomerForm.actor!==user.email)throw Error('Speicherkennung gehört zu einer anderen Eingabe.');return salesBusinessDraftResult_(source,'customer');}
   if(source.draft&&input.revision!==(source.draft.revision||0))throw Error('Kundendaten wurden inzwischen geändert. Bitte neu laden.');
-  const values=salesCustomerValidate_(input.change,salesCustomerValues_(source.visible,catalog),catalog),parts=salesCustomerParts_(source.raw,values,input.base||{},catalog,source.visible);if(!parts.length)return {message:'Keine Änderungen eingegeben.'};
+  // r45: editing never changes the HQ subsystem; it is not part of the form any more.
+  const formBase=salesCustomerValues_(source.visible,catalog),values=salesCustomerValidate_({...input.change,subsystemId:formBase.subsystemId},formBase,catalog),parts=salesCustomerParts_(source.raw,values,input.base||{},catalog,source.visible);if(!parts.length)return {message:'Keine Änderungen eingegeben.'};
   const entries=[],industry=values.industrialSector;if(industry&&!(catalog.industries||[]).includes(industry)){catalog.industries=[...(catalog.industries||[]),industry].sort((a,b)=>a.localeCompare(b,'de'));entries.push({path:'sales_meta/catalog',value:catalog});}
   const typeNames=Object.fromEntries(catalog.types.map(x=>[x.id,x.name])),jobs=[],patches=[];
   if(source.draft&&!source.deferred){

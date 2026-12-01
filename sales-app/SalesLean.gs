@@ -20,7 +20,7 @@ function salesLeanSyncStatus_(){
 }
 /** Customers with an approved or completed deletion never come back into the compact lists through a later write. */
 function salesLeanGone_(entries){
-  const gone=new Set((salesRead_('sales_meta/deleted_companies')?.ids||[]).map(String));
+  const gone=new Set(salesHiddenCompanyIds_());
   for(const e of entries){const v=e.value;if(!v||!(v.deletedAt||v.deletion?.state==='approved'))continue;if(/^sales_drafts\//.test(e.path)){gone.add('draft_'+v.id);if(v.hqId&&v.deletedAt)gone.add(String(v.hqId));}else if(v.company)gone.add(String(v.company.id));}
   return gone;
 }
@@ -110,7 +110,7 @@ function salesLeanHistories_(id,rows){
 function salesLeanKnown_(id){
   id=String(salesId_(id));const entry=salesRead_('sales_directory/'+id);
   if(entry?.company&&String(entry.company.id)===id)return true;
-  if((salesRead_('sales_meta/deleted_companies')?.ids||[]).includes(id))return false;
+  if(salesHiddenCompanyIds_().includes(id))return false;
   if((salesRead_('sales_meta/directory')?.entries||[]).some(e=>String(e.company.id)===id))return true;
   return salesV1Editions_().some(e=>(e.companyIds||[]).map(String).includes(id)||(e.companies||[]).some(c=>String(c.id)===id));
 }

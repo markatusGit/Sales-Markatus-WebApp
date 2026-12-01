@@ -13,7 +13,7 @@ function salesReminderDate_(date){
 function salesReminderList_(user){
   const open=salesReminderBook_(user).rows.filter(r=>!r.closed);
   if(!open.length)return [];
-  const deleted=new Set((salesRead_('sales_meta/deleted_companies')?.ids||[]).map(String)),drafts=new Map();
+  const deleted=new Set(salesHiddenCompanyIds_()),drafts=new Map();
   return open.filter(row=>{
     if(!row.companyRef.startsWith('draft_'))return !deleted.has(row.companyRef);
     if(!drafts.has(row.companyRef))drafts.set(row.companyRef,salesRead_('sales_drafts/'+salesKey_(row.companyRef.slice(6))));

@@ -1,6 +1,6 @@
 /** Sales pilot. All public RPCs authenticate. HQ write targets derive only from server-created jobs. */
 const SALES = Object.freeze({admin:'pp@markatus.de', edition:'coburger-70', projectNumber:'250334', projectName:'COBURGER Ausgabe #70', maxMs:210000});
-const SALES_RELEASE = '2026-12-01-r44.1';
+const SALES_RELEASE = '2026-12-01-r45';
 const SALES_COMPANY_CUSTOM_FIELDS=['Kundenklassifizierung','Kundenherkunft','Grund der Adressanlage','Erstelldatum'];
 const SALES_CUSTOMER_FORM_KEYS=['name','companyTypeId','industrialSector','newIndustry','subsystemId','responsibleUserId','homepage','description','street','houseNumber','zipCode','city','country','erstelldatum','Kundenherkunft','addressCreationReason'];
 const salesCompanyCustomKey_=name=>String(name||'').trim().toLowerCase();
@@ -419,6 +419,8 @@ function salesJobSummary_(j) {
   return out;
 }
 function salesDraftInput_(input,catalog) {
+  // r45: new customers always belong to the HQ subsystem "Markatus"; the form no longer offers a choice.
+  input={...input,subsystemId:String(salesScopeSubsystemId_(catalog))};
   if(input.companyTypeId)input={...input,...salesCustomerValidate_(salesPick_(input,SALES_CUSTOMER_FORM_KEYS),{Kundenherkunft:'[]'},catalog)};
   const name=salesText_(input.name,150,true);
   const requested=input.kind==='Kunde'?'Kunde':'Interessent',type=input.companyTypeId?catalog.types.find(t=>Number(t.id)===salesId_(input.companyTypeId)):catalog.types.find(t=>t.name.toLowerCase()===requested.toLowerCase()),typeName=type?.name||requested;
@@ -1086,7 +1088,7 @@ function salesV1Index_(){
   (salesRead_('sales_meta/directory')?.entries||[]).forEach(e=>entries.set(String(e.company.id),e));
   records.filter(e=>e.company).forEach(e=>entries.set(String(e.company.id),e));
   // Customers deleted through the app stay out of rebuilt lists, even if an old discovery page still names them.
-  (salesRead_('sales_meta/deleted_companies')?.ids||[]).forEach(id=>entries.delete(String(id)));
+  salesHiddenCompanyIds_().forEach(id=>entries.delete(String(id)));
   return {entries:Array.from(entries.values())};
 }
 function salesV1Editions_(){return salesList_('sales_editions');}
@@ -1702,8 +1704,9 @@ function salesBulkCompany_(run,task){
   const rawProjects=salesBulkGet_(ids.map(id=>salesBulkCollection_('Projects')+'/'+id)),views=salesBulkGet_(projects.map(p=>'sales_projectviews/'+p.id)),byId={};
   Object.values(rawProjects).filter(v=>v&&v.generation===run.entities.Projects.generation).forEach(v=>{byId[v.row.id]=v.row;});
   const prior=typeof salesBusinessView_==='function'?salesBulkGet_(companies.filter(c=>run.full||!run.changedCompanyIds||run.changedCompanyIds.includes(String(c.id))).map(c=>'sales_companies/'+c.id)):{};
-  const entries=[];for(const raw of companies){
+  const hidden=new Set(salesScopeOutIds_()),entries=[];for(const raw of companies){
     if(!run.full&&run.changedCompanyIds&&!run.changedCompanyIds.includes(String(raw.id)))continue;
+    if(hidden.has(String(raw.id)))continue; // r45: outside the subsystem "Markatus"
     if(raw.industrialSector)run.catalogIndustries=Array.from(new Set([...(run.catalogIndustries||[]),raw.industrialSector]));
     const id=String(raw.id),company=salesCompany_(raw),cs=contacts.filter(c=>String(c.companyId)===id).map(salesContactView_),ds=docs.filter(d=>String(d.companyId)===id),hs=histories.filter(h=>String(h.companyId)===id).map(h=>salesHistory_(h,ds,byId));
     const ps=projects.filter(p=>String(p.companyId)===id).map(p=>{const v=views['sales_projectviews/'+p.id];if(!v||v.generation!==run.entities.Projects.generation)throw new Error('Projektübersicht fehlt; Kundenakte bleibt erhalten.');return v.row;});
@@ -1720,7 +1723,8 @@ function salesEditionProjectName_(edition,name){
 function salesBulkEdition_(run,task,cached){
   const e=cached?.edition||salesRead_('sales_editions/'+salesKey_(task.id)),p=cached?cached.project:salesBulkGet_([salesBulkCollection_('Projects')+'/'+e.projectId])[salesBulkCollection_('Projects')+'/'+e.projectId];
   if(!p||p.generation!==run.entities.Projects.generation||Number(p.row.id)!==Number(e.projectId)||!salesEditionProjectName_(e,p.row.name)||String(p.row.number)!==String(e.projectNumber))throw new Error('HQ-Projektzuordnung der Ausgabe wurde geändert oder nicht geliefert. In der Verwaltung prüfen.');
-  const docs=(cached?cached.docs:salesBulkRows_(run,'Documents','projectBucket',salesBulkBucket_(e.projectId),[e.projectId])).filter(d=>String(d.projectId)===String(e.projectId)),excluded=new Set(e.excludedDocumentIds||[]),b=salesBelegs_(docs.filter(d=>!excluded.has(String(d.id))));
+  const hiddenCompanies=new Set(salesScopeOutIds_());
+  const docs=(cached?cached.docs:salesBulkRows_(run,'Documents','projectBucket',salesBulkBucket_(e.projectId),[e.projectId])).filter(d=>String(d.projectId)===String(e.projectId)&&!hiddenCompanies.has(String(d.companyId))),excluded=new Set(e.excludedDocumentIds||[]),b=salesBelegs_(docs.filter(d=>!excluded.has(String(d.id))));
   const excludedDocuments=docs.filter(d=>excluded.has(String(d.id))).map(d=>({id:String(d.id),number:d.number||''}));excludedDocuments.forEach(d=>b.issues.push({id:d.id,reason:'Mehrere Ausgaben / Zuordnung ungeklärt: aus Summe ausgeschlossen'}));
   const companyIds=Array.from(new Set(docs.filter(d=>['Invoice','CreditNote'].includes(d.documentType)&&d.companyId).map(d=>String(d.companyId))));
   salesWrite_('sales_editions/'+e.id,{...e,projectName:p.row.name,cacheLinkPending:false,documents:b.accepted,excludedDocuments,ignored:b.ignored,issues:b.issues,complete:b.issues.length===0,companyIds,loadedAt:salesNow_()});run.stats.editions++;return true;
@@ -1787,6 +1791,8 @@ function salesBulkStepWork_(run){
   else if(task.kind==='deltaEditions')done=salesDeltaEditions_(run,task);
   else if(task.kind==='deltaEditionAudit'){salesDeltaCoverage_(run);done=true;}
   else if(task.kind==='bulkRead')done=salesBulkRead_(run,task);
+  else if(task.kind==='scopeScan')done=salesScopeScan_(run,task);
+  else if(task.kind==='scopeApply')done=salesScopeApply_(run,task);
   else if(task.kind==='bulkPlan'){run.tasks.push(...run.dirtyProjects.map(id=>({kind:'bulkProject',id,label:'Projektübersichten aus Firebase bilden · Gruppe '+id})),{kind:'bulkCompanyPlan',label:'Kundenübersichten vorbereiten'});done=true;}
   else if(task.kind==='bulkProject')done=salesBulkProject_(run,task);
   else if(task.kind==='bulkCompanyPlan'){
@@ -1853,6 +1859,10 @@ function salesDeltaPrepare_(old){
   if(full)run.dirtyCompanies=run.dirtyProjects=Array.from({length:64},(_,i)=>String(i));
   // Firm/project keys (r42): progress is kept in sales_meta/bulk; an unfinished earlier run may already have tagged more groups.
   if(!full)run.keyTags={...salesDeltaKeyTags_(cache.keyTags,old?.keyTags),budget:salesKeyTagBudget_(),runWritten:0,runExtraRead:0};
+  // r45: only customers of the HQ subsystem "Markatus" appear in the app; the first sync checks all companies once.
+  // A first import reads every company with its subsystems anyway and needs no extra pass.
+  if(!full&&salesScopeDoc_()?.version!==SALES_SCOPE_VERSION)tasks.push({kind:'scopeScan',label:'Unternehmen einmalig auf das Subsystem „'+SALES_SCOPE_SUBSYSTEM+'“ prüfen'});
+  tasks.push({kind:'scopeApply',label:'Kunden außerhalb des Subsystems „'+SALES_SCOPE_SUBSYSTEM+'“ ausblenden'});
   tasks.push({kind:'bulkPlan',label:'Geänderte Kundenakten zuordnen'});
   return run;
 }
@@ -1920,6 +1930,7 @@ function salesDeltaRecord_(run,entity,row,prior,entries){
   if(!exists)m.count++;
   const id=String(row.id);if(!m.knownIds.includes(id))m.knownIds.push(id);
   if(entity==='Companies'&&!run.companyIds.includes(id))run.companyIds.push(id);
+  if(entity==='Companies')salesScopeNote_(run,row);
 }
 function salesDeltaProbe_(run,task){
   // Bounded round-robin checks cover silent nested changes without scanning the whole database.
@@ -2404,7 +2415,7 @@ function salesLeanSyncStatus_(){
 }
 /** Customers with an approved or completed deletion never come back into the compact lists through a later write. */
 function salesLeanGone_(entries){
-  const gone=new Set((salesRead_('sales_meta/deleted_companies')?.ids||[]).map(String));
+  const gone=new Set(salesHiddenCompanyIds_());
   for(const e of entries){const v=e.value;if(!v||!(v.deletedAt||v.deletion?.state==='approved'))continue;if(/^sales_drafts\//.test(e.path)){gone.add('draft_'+v.id);if(v.hqId&&v.deletedAt)gone.add(String(v.hqId));}else if(v.company)gone.add(String(v.company.id));}
   return gone;
 }
@@ -2494,7 +2505,7 @@ function salesLeanHistories_(id,rows){
 function salesLeanKnown_(id){
   id=String(salesId_(id));const entry=salesRead_('sales_directory/'+id);
   if(entry?.company&&String(entry.company.id)===id)return true;
-  if((salesRead_('sales_meta/deleted_companies')?.ids||[]).includes(id))return false;
+  if(salesHiddenCompanyIds_().includes(id))return false;
   if((salesRead_('sales_meta/directory')?.entries||[]).some(e=>String(e.company.id)===id))return true;
   return salesV1Editions_().some(e=>(e.companyIds||[]).map(String).includes(id)||(e.companies||[]).some(c=>String(c.id)===id));
 }
@@ -3036,7 +3047,7 @@ function salesCustomerValidate_(value,base,catalog){
   if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!allowed.includes(k)))throw Error('Unbekannte Kundenfelder.');
   const limits={name:150,industrialSector:150,description:20000,street:150,houseNumber:30,zipCode:20,city:100,country:2,erstelldatum:10},out={};for(const k of Object.keys(limits))out[k]=salesText_(value[k],limits[k],['name','street','zipCode','city','country'].includes(k));
   out.homepage=salesWebsiteInput_(value.homepage);out.country=out.country.toUpperCase();if(!/^[A-Z]{2}$/.test(out.country))throw Error('Land bitte als zweistelliges ISO-Kürzel eingeben.');
-  for(const [key,list] of [['companyTypeId','types'],['subsystemId','subsystems'],['responsibleUserId','users']]){out[key]=String(salesId_(value[key]));if(!(catalog[list]||[]).some(x=>String(x.id)===out[key])&&out[key]!==String(base[key]||''))throw Error('Bitte eine gültige HQ-Auswahl treffen: '+key);}
+  for(const [key,list] of [['companyTypeId','types'],['subsystemId','subsystems'],['responsibleUserId','users']]){if(key==='subsystemId'&&String(value[key]??'')===String(base[key]||'')){out[key]=String(base[key]||'');continue;}out[key]=String(salesId_(value[key]));if(!(catalog[list]||[]).some(x=>String(x.id)===out[key])&&out[key]!==String(base[key]||''))throw Error('Bitte eine gültige HQ-Auswahl treffen: '+key);}
   const industry=(catalog.industries||[]).find(x=>x.toLocaleLowerCase('de')===out.industrialSector.toLocaleLowerCase('de'));
   if(out.industrialSector&&!industry&&out.industrialSector!==base.industrialSector&&value.newIndustry!==true&&value.newIndustry!=='true')throw Error('Neue Branche bitte über „Neue Branche anlegen“ hinzufügen.');out.industrialSector=industry||out.industrialSector;
   // Hidden creation default must never overwrite an existing customer's origin.
@@ -3069,7 +3080,8 @@ function salesCustomerSave_(input,user){
   const source=salesCustomerSource_(ref),catalog=salesRead_('sales_meta/catalog');if(!catalog)throw Error('HQ-Auswahllisten fehlen.');
   if(source.draft?.lastCustomerForm?.request===request){if(source.draft.lastCustomerForm.signature!==signature||source.draft.lastCustomerForm.actor!==user.email)throw Error('Speicherkennung gehört zu einer anderen Eingabe.');return salesBusinessDraftResult_(source,'customer');}
   if(source.draft&&input.revision!==(source.draft.revision||0))throw Error('Kundendaten wurden inzwischen geändert. Bitte neu laden.');
-  const values=salesCustomerValidate_(input.change,salesCustomerValues_(source.visible,catalog),catalog),parts=salesCustomerParts_(source.raw,values,input.base||{},catalog,source.visible);if(!parts.length)return {message:'Keine Änderungen eingegeben.'};
+  // r45: editing never changes the HQ subsystem; it is not part of the form any more.
+  const formBase=salesCustomerValues_(source.visible,catalog),values=salesCustomerValidate_({...input.change,subsystemId:formBase.subsystemId},formBase,catalog),parts=salesCustomerParts_(source.raw,values,input.base||{},catalog,source.visible);if(!parts.length)return {message:'Keine Änderungen eingegeben.'};
   const entries=[],industry=values.industrialSector;if(industry&&!(catalog.industries||[]).includes(industry)){catalog.industries=[...(catalog.industries||[]),industry].sort((a,b)=>a.localeCompare(b,'de'));entries.push({path:'sales_meta/catalog',value:catalog});}
   const typeNames=Object.fromEntries(catalog.types.map(x=>[x.id,x.name])),jobs=[],patches=[];
   if(source.draft&&!source.deferred){
@@ -3839,7 +3851,7 @@ function salesReminderDate_(date){
 function salesReminderList_(user){
   const open=salesReminderBook_(user).rows.filter(r=>!r.closed);
   if(!open.length)return [];
-  const deleted=new Set((salesRead_('sales_meta/deleted_companies')?.ids||[]).map(String)),drafts=new Map();
+  const deleted=new Set(salesHiddenCompanyIds_()),drafts=new Map();
   return open.filter(row=>{
     if(!row.companyRef.startsWith('draft_'))return !deleted.has(row.companyRef);
     if(!drafts.has(row.companyRef))drafts.set(row.companyRef,salesRead_('sales_drafts/'+salesKey_(row.companyRef.slice(6))));
@@ -4641,6 +4653,106 @@ function saveSalesFeedbackSettings(input){
 }
 /** Run once in the Apps Script editor after r44: lets the deploying account grant the mail permission. */
 function authorizeSalesFeedbackMail(){MailApp.getRemainingDailyQuota();return 'E-Mail-Versand für Feedback freigegeben.';}
+
+/** r45: The app shows only customers of the HQ subsystem "Markatus" (user decision 01.12.2026).
+ * Customers that HQ lists only in other subsystems (e.g. "Master" from the merged former subsystems) are hidden
+ * together with their contacts, projects, documents and histories. HQ itself is never changed.
+ * The raw HQ copies stay complete, so totals and deletion checks against HQ keep working unchanged;
+ * only the app views (customer files, directory, lists, editions) leave these customers out. */
+const SALES_SCOPE_SUBSYSTEM='Markatus',SALES_SCOPE_PATH='sales_meta/company_scope',SALES_SCOPE_VERSION=1,SALES_SCOPE_REMOVE_STEP=150;
+/** true = in "Markatus", false = only in other subsystems, null = HQ did not deliver the subsystems. */
+function salesScopeIn_(row){
+  // Only names are reliable (HQ embeds subsystems without id); an entry without name leaves the scope unknown.
+  if(!Array.isArray(row?.subsystems)||row.subsystems.some(s=>!String(s?.name||'').trim()))return null;
+  return row.subsystems.some(s=>String(s?.name||'').trim().toLowerCase()===SALES_SCOPE_SUBSYSTEM.toLowerCase());
+}
+/** HQ id of the subsystem "Markatus" from the stored selection lists; new customers always get it. */
+function salesScopeSubsystemId_(catalog){
+  const rows=(catalog?.subsystems||[]).filter(s=>String(s.name||'').trim().toLowerCase()===SALES_SCOPE_SUBSYSTEM.toLowerCase());
+  if(rows.length!==1)throw Error('HQ-Subsystem „'+SALES_SCOPE_SUBSYSTEM+'“ ist in den Auswahllisten nicht eindeutig. Bitte den HQ-Abgleich ausführen.');
+  return salesId_(rows[0].id);
+}
+function salesScopeDoc_(){return salesRead_(SALES_SCOPE_PATH);}
+function salesScopeOutIds_(){return (salesScopeDoc_()?.outIds||[]).map(String);}
+/** Customers that never appear in app lists: deleted ones and customers outside "Markatus". */
+function salesHiddenCompanyIds_(){
+  return Array.from(new Set([...(salesRead_('sales_meta/deleted_companies')?.ids||[]),...salesScopeOutIds_()].map(String)));
+}
+/** Called for every company row a sync reads; the scope step applies the result. */
+function salesScopeNote_(run,row){
+  const scope=salesScopeIn_(row);if(scope===null)return;
+  (run.scopeSeen||(run.scopeSeen={}))[String(row.id)]=scope;
+}
+/** One complete pass over all HQ companies, subsystems only. Needed once because older copies lack the subsystems. */
+function salesScopeScan_(run,task){
+  task.lastId=task.lastId||0;task.out=task.out||[];task.inCount=task.inCount||0;task.unknown=task.unknown||0;task.seen=task.seen||0;
+  const r=salesHqGet_('/v2/Companies?$top=200&$skip=0&orderby=id&$filter='+encodeURIComponent('id gt '+task.lastId)+'&expand=Subsystems');
+  const rows=Array.isArray(r.data)?r.data:r.data?.data||r.data?.value;
+  if(!Array.isArray(rows)||rows.length>200)throw Error('HQ-Unternehmensliste hat ein unbekanntes Format. Es wird nichts ausgeblendet.');
+  const key=Object.keys(r.headers||{}).find(k=>k.toLowerCase()==='hellohq-count'),total=key?Number(r.headers[key]):null;
+  let last=task.lastId;
+  for(const row of rows){
+    const id=salesId_(row.id);if(id<=last)throw Error('HQ-ID-Reihenfolge verletzt. Es wird nichts ausgeblendet.');last=id;
+    // Without delivered subsystems a customer stays visible.
+    const scope=salesScopeIn_(row);if(scope===null)task.unknown++;else if(scope)task.inCount++;else task.out.push(String(id));
+  }
+  task.lastId=last;task.seen+=rows.length;task.stage=task.seen+' Unternehmen auf das Subsystem „'+SALES_SCOPE_SUBSYSTEM+'“ geprüft';
+  if(!(rows.length===0||total===rows.length))return false;
+  // HQ delivered no subsystems at all: hide nothing and check again in the next sync.
+  if(!task.inCount&&!task.out.length){run.notices=(run.notices||[]).concat({label:'Subsystem „'+SALES_SCOPE_SUBSYSTEM+'“',message:'HQ hat keine Subsysteme geliefert. Es wurde nichts ausgeblendet; der nächste HQ-Abgleich prüft erneut.'}).slice(-50);delete task.out;return true;}
+  // A wrong subsystem name must never hide the whole customer base.
+  if(!task.inCount)throw Error('HQ meldet kein Unternehmen im Subsystem „'+SALES_SCOPE_SUBSYSTEM+'“. Es wird nichts ausgeblendet; Subsystemnamen prüfen.');
+  if(task.unknown)run.notices=(run.notices||[]).concat({label:'Subsystem „'+SALES_SCOPE_SUBSYSTEM+'“',message:task.unknown+' Unternehmen ohne von HQ gelieferte Subsysteme bleiben sichtbar.'}).slice(-50);
+  run.scopeScan={out:task.out.slice(),inCount:task.inCount,seen:task.seen};
+  delete task.out;return true;
+}
+/** Applies the scan result or the subsystems of the rows read in this sync: hides, re-shows and cleans up. */
+function salesScopeApply_(run,task){
+  if(!task.prepared){
+    const old=salesScopeDoc_(),before=new Set((old?.version===SALES_SCOPE_VERSION?old.outIds:[]).map(String));
+    let after;
+    if(run.scopeScan){after=new Set(run.scopeScan.out);for(const [id,scope] of Object.entries(run.scopeSeen||{}))scope?after.delete(id):after.add(id);}
+    else if(run.full){
+      const seen=Object.entries(run.scopeSeen||{});
+      if(!seen.some(([,scope])=>scope))return true; // Never hide the whole customer base.
+      after=new Set(seen.filter(([,scope])=>!scope).map(([id])=>id));
+    }
+    else if(old?.version===SALES_SCOPE_VERSION){after=new Set(before);for(const [id,scope] of Object.entries(run.scopeSeen||{}))scope?after.delete(id):after.add(id);}
+    else return true; // No complete scan yet: hide nothing.
+    const hide=[...after].filter(id=>!before.has(id)),show=[...before].filter(id=>!after.has(id));
+    // Write the list first: every app list filters by it at once, even before the copies below are removed.
+    if(run.scopeScan||hide.length||show.length||old?.version!==SALES_SCOPE_VERSION)salesWrite_(SALES_SCOPE_PATH,{version:SALES_SCOPE_VERSION,subsystem:SALES_SCOPE_SUBSYSTEM,outIds:[...after].sort((a,b)=>Number(a)-Number(b)),updatedAt:salesNow_(),scannedAt:run.scopeScan?salesNow_():old?.scannedAt||null});
+    // Re-shown customers are rebuilt by this sync's customer step.
+    for(const id of show){if(!run.changedCompanyIds.includes(id))run.changedCompanyIds.push(id);const b=salesBulkBucket_(id);if(!run.dirtyCompanies.includes(b))run.dirtyCompanies.push(b);}
+    Object.assign(task,{prepared:true,pending:hide,hidden:hide.length,shown:show.length,canceled:0});
+    if(run.scopeScan)run.scopeTotal=after.size;
+  }
+  if(task.pending.length){
+    const ids=task.pending.splice(0,SALES_SCOPE_REMOVE_STEP),writes=[];
+    for(const id of ids)for(const path of ['sales_companies/'+id,'sales_directory/'+id,'sales_communication/'+id])writes.push({delete:salesBulkName_(path)});
+    salesBulkRest_('commit',{writes});if(salesBulkStepCache_){salesBulkStepCache_.documents.clear();salesBulkStepCache_.rows.clear();}
+    (task.removedIds||(task.removedIds=[])).push(...ids);task.stage=task.removedIds.length+' von '+task.hidden+' Kundenakten ausgeblendet';
+    if(task.pending.length)return false;
+  }
+  const removed=new Set(task.removedIds||[]);
+  if(removed.size){
+    for(const path of ['sales_meta/lean_names','sales_meta/lean_filters']){const old=salesRead_(path);if(old){const rows=old.rows.filter(c=>!removed.has(String(c.hqId||c.id)));if(rows.length!==old.rows.length)salesWrite_(path,{...old,rows});}}
+    const legacy=salesRead_('sales_meta/directory');if(legacy){const entries=legacy.entries.filter(e=>!removed.has(String(e.company?.id)));if(entries.length!==legacy.entries.length)salesWrite_('sales_meta/directory',{...legacy,entries});}
+    // Open app changes for hidden customers would still write to HQ: stop them visibly.
+    const now=salesNow_(),jobs=salesList_('sales_jobs',{active:true}).filter(j=>!['synced','canceled'].includes(j.state)&&j.hqId&&removed.has(String(j.hqId))&&j.kind!=='createCompany');
+    const cancel=j=>{const path='sales_jobs/'+salesKey_(j.id),payload=salesBulkPayload_(path,{...j,state:'canceled',updatedAt:now,message:'Kunde gehört in HQ nicht zum Subsystem „'+SALES_SCOPE_SUBSYSTEM+'“; offener App-Auftrag wird nicht übertragen.'});return {update:{name:salesBulkName_(path),fields:{payload:{stringValue:payload},jobActive:{stringValue:salesJobFields_(path,payload).jobActive}}}};};
+    for(let i=0;i<jobs.length;i+=100)salesBulkRest_('commit',{writes:jobs.slice(i,i+100).map(cancel)});
+    task.canceled=jobs.length;
+    // Editions with invoices of hidden customers are rebuilt without them in this sync.
+    for(const e of salesV1Editions_())if((e.companyIds||[]).some(id=>removed.has(String(id)))&&!run.changedProjectIds.includes(String(e.projectId)))run.changedProjectIds.push(String(e.projectId));
+  }
+  const parts=[];
+  if(task.hidden)parts.push(task.hidden+(task.hidden===1?' Kunde':' Kunden')+' außerhalb des Subsystems „'+SALES_SCOPE_SUBSYSTEM+'“ ausgeblendet');
+  if(task.shown)parts.push(task.shown+(task.shown===1?' Kunde ist':' Kunden sind')+' wieder im Subsystem „'+SALES_SCOPE_SUBSYSTEM+'“ und wieder sichtbar');
+  if(task.canceled)parts.push(task.canceled+(task.canceled===1?' offener App-Auftrag':' offene App-Aufträge')+' dieser Kunden gestoppt');
+  if(parts.length)run.notices=(run.notices||[]).concat({label:'Subsystem „'+SALES_SCOPE_SUBSYSTEM+'“',message:parts.join(' · ')+'. HQ bleibt unverändert.'}).slice(-50);
+  delete task.removedIds;delete task.pending;delete run.scopeScan;return true;
+}
 
 // Shared by the browser, Apps Script and the authentication service.
 const SALES_PERMISSION_CATALOG = Object.freeze([

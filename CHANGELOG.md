@@ -1,5 +1,12 @@
 # Änderungsprotokoll
 
+## [v0.45.0]
+
+- Nur noch Kunden aus dem HQ-Subsystem „Markatus“ in der App. Kunden ausschließlich in anderen Subsystemen (z. B. „Master“ aus den zusammengeführten früheren Subsystemen) werden samt Ansprechpartnern, Projekten, Belegen und Kontakthistorie ausgeblendet. HQ bleibt unverändert.
+- Der erste HQ-Abgleich nach dem Update prüft einmalig alle Unternehmen auf ihre Subsysteme; danach werden geänderte Kunden laufend geprüft. Kunden, die wieder zu „Markatus“ kommen, erscheinen wieder.
+- Kundenformular ohne „HQ-Unternehmensbereich“: Neuanlagen immer „Markatus“, Bearbeiten ändert das Subsystem nicht.
+- Kennung `2026-12-01-r45`. Keine Script Properties von Hand, keine Bereitstellungseinstellungen.
+
 ## [v0.44.1]
 
 - Verwaltung → Feedback: „Als erledigt markieren“ und „Wieder öffnen“. Erledigtes Feedback steht im eigenen aufklappbaren Bereich „Abgeschlossenes Feedback“, offenes unter „Offenes Feedback“.

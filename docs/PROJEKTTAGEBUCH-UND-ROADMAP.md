@@ -2108,3 +2108,32 @@ Umsetzung r44.1:
 ### Veröffentlichung v0.44.1
 
 Veröffentlichung v0.44.1: Apps-Script-Version 77, bestehende Bereitstellung beibehalten. Quellcommit 1bfd63cbd0ed073ba8f3f9ffdb9d014ab561e1ba. Syntax-, Logik- und Browserprüfungen bestanden; Google-Codevergleich bestanden. GitHub-Sicherung/Tag werden anschließend ausgeführt und durch release:verify geprüft. Keine Skripteigenschaften oder Zugriffs-/Ausführungseinstellungen durch diese Veröffentlichung verändert. Live-Funktionstest gesondert dokumentieren. Zeitpunkt: 2026-12-01T08:44:39.469Z.
+
+### 01.12.2026 – r45: Nur Kunden aus dem HQ-Subsystem „Markatus“
+
+Nutzermeldung: In der App erscheinen Kunden, die in HQ längst gelöscht sind, z. B. ein früherer Doppelkunde (HQ-Kennung 63920) neben dem richtigen Kunden (HQ-Kennung 61157).
+
+Befund (lesend in Firebase, ohne Änderungen):
+- Der Doppelkunde kam am 16.10.2026 mit dem ersten Vollimport aus der HQ-Kundenliste. HQ meldete am 26.11. 3209 Kunden, ebenso viele wie Firebase. Die Löschprüfung (Zahlenvergleich, dann Einzelprüfung) hatte also keinen Anlass.
+- Der Nutzer fand den Kunden in HQ im Subsystem „Master“. Früher gab es drei Subsysteme, die inzwischen zusammengeführt sind. Gearbeitet wird nur noch im Subsystem „Markatus“; dort taucht der Kunde nicht auf. Die HQ-Schnittstelle liefert alle Subsysteme.
+- In Firebase fehlte die Subsystem-Angabe bei fast allen Kunden: Nur seit etwa Mitte November geänderte oder neue Kunden haben sie.
+
+Entscheidungen des Nutzers (01.12.2026):
+1. In der App bleiben nur Kunden, die (auch) im Subsystem „Markatus“ sind. Kunden nur in Master, Markatus Motion Pictures oder Markatus Social Media fallen weg.
+2. Nur aus der App entfernen, HQ bleibt unverändert.
+3. Ansprechpartner, Projekte, Belege und Kontakthistorie dieser Kunden verschwinden ebenfalls aus der App.
+4. Neue Kunden aus der App bekommen immer „Markatus“; das Feld „HQ-Unternehmensbereich“ entfällt im Formular.
+
+Umsetzung r45:
+- Neuer Abschnitt im HQ-Abgleich: Der erste Änderungsabgleich nach r45 prüft einmalig alle HQ-Unternehmen nur auf ihre Subsysteme (etwa 17 HQ-Seiten). Danach wertet jeder Abgleich die Subsysteme der gelesenen geänderten Kunden aus.
+- Liste der ausgeblendeten Kunden in `sales_meta/company_scope`. Für neu ausgeblendete Kunden werden Kundenakte, Verzeichniseintrag und Kommunikationsdokument entfernt (höchstens 150 Kunden je Abschnitt), Namens- und Filterlisten bereinigt und offene App-Aufträge mit Hinweis gestoppt. Ausgaben mit Rechnungen dieser Kunden werden ohne sie neu berechnet.
+- Alle Listen (Kunden, Ansprechpartner, Magazinverkauf, Buchungshistorie, Wiedervorlagen) blenden diese Kunden aus. Kommt ein Kunde in HQ wieder zu „Markatus“, erscheint er beim nächsten Abgleich wieder.
+- Die HQ-Rohdaten in Firebase bleiben vollständig, damit Gesamtzahlen und die Löschprüfung gegen HQ unverändert funktionieren.
+- Schutz: Meldet HQ keinen einzigen Kunden in „Markatus“, wird nichts ausgeblendet. Kunden, für die HQ keine Subsysteme liefert, bleiben sichtbar.
+- Kundenformular: Feld „HQ-Unternehmensbereich“ entfällt. Neuanlagen erhalten immer „Markatus“; beim Bearbeiten bleibt das Subsystem unverändert.
+- Der Datenabgleich meldet unter „Subsystem „Markatus““, wie viele Kunden ausgeblendet, wieder eingeblendet oder offene Aufträge gestoppt wurden.
+- Kennung `2026-12-01-r45`. Keine Script Properties von Hand, keine Bereitstellungseinstellungen, keine neue Google-Berechtigung.
+
+Wie viele Kunden betroffen sind, zeigt erst der erste Abgleich nach der Veröffentlichung.
+
+**Lokal geprüft:** neue Datei `sales-app/test-scope.cjs` (Erstimport, Umstellung bestehender Daten mit einmaliger Prüfung, Wiedereinblenden, Schutzfälle). Bestehende Tests an das gewünschte Verhalten angepasst: Formular ohne Unternehmensbereich, Bearbeiten ändert kein Subsystem, Testdaten-Subsystem heißt „Markatus“, Delta-Test erlaubt die einmalige Subsystem-Prüfung, Namensindex-Bootstrap +1 Lesevorgang. `npm test` vollständig bestanden.

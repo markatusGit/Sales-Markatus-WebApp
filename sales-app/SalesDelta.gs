@@ -39,6 +39,10 @@ function salesDeltaPrepare_(old){
   if(full)run.dirtyCompanies=run.dirtyProjects=Array.from({length:64},(_,i)=>String(i));
   // Firm/project keys (r42): progress is kept in sales_meta/bulk; an unfinished earlier run may already have tagged more groups.
   if(!full)run.keyTags={...salesDeltaKeyTags_(cache.keyTags,old?.keyTags),budget:salesKeyTagBudget_(),runWritten:0,runExtraRead:0};
+  // r45: only customers of the HQ subsystem "Markatus" appear in the app; the first sync checks all companies once.
+  // A first import reads every company with its subsystems anyway and needs no extra pass.
+  if(!full&&salesScopeDoc_()?.version!==SALES_SCOPE_VERSION)tasks.push({kind:'scopeScan',label:'Unternehmen einmalig auf das Subsystem „'+SALES_SCOPE_SUBSYSTEM+'“ prüfen'});
+  tasks.push({kind:'scopeApply',label:'Kunden außerhalb des Subsystems „'+SALES_SCOPE_SUBSYSTEM+'“ ausblenden'});
   tasks.push({kind:'bulkPlan',label:'Geänderte Kundenakten zuordnen'});
   return run;
 }
@@ -106,6 +110,7 @@ function salesDeltaRecord_(run,entity,row,prior,entries){
   if(!exists)m.count++;
   const id=String(row.id);if(!m.knownIds.includes(id))m.knownIds.push(id);
   if(entity==='Companies'&&!run.companyIds.includes(id))run.companyIds.push(id);
+  if(entity==='Companies')salesScopeNote_(run,row);
 }
 function salesDeltaProbe_(run,task){
   // Bounded round-robin checks cover silent nested changes without scanning the whole database.
