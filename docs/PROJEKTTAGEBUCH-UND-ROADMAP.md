@@ -2163,3 +2163,7 @@ Umsetzung r46:
 **Lokal geprüft:** neuer Test `sales-app/test-similar-browser.cjs` (Vergleichsregeln, Geschwindigkeit, Popup beim Verlassen des Felds und beim Speichern, Escape, Rückfrage vor dem Verlassen, leeres Formular danach, normales Speichern ohne Popup, Suchvorschläge). Gesamter Testlauf `npm test` bestanden.
 
 **Live-Ergebnis r45 (vom Nutzer gemeldet, 01.12.2026):** Der erste HQ-Abgleich hat 106 Kunden außerhalb des Subsystems „Markatus“ ausgeblendet. Der Nutzer hat das Ergebnis bestätigt.
+
+### Veröffentlichung v0.46.0
+
+Veröffentlichung v0.46.0: Apps-Script-Version 79, bestehende Bereitstellung beibehalten. Quellcommit e7aef44183ab5c94d7cf326ade6218692d6cc49d. Syntax-, Logik- und Browserprüfungen bestanden; Google-Codevergleich bestanden. GitHub-Sicherung/Tag werden anschließend ausgeführt und durch release:verify geprüft. Keine Skripteigenschaften oder Zugriffs-/Ausführungseinstellungen durch diese Veröffentlichung verändert. Live-Funktionstest gesondert dokumentieren. Zeitpunkt: 2026-12-01T11:37:35.585Z.
