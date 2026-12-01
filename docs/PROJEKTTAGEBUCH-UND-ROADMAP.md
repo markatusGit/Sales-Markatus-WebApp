@@ -2180,3 +2180,7 @@ Umsetzung r46.1:
 - Kennung `2026-12-01-r46.1`. Keine Script Properties von Hand, keine Bereitstellungseinstellungen.
 
 **Lokal geprüft:** `sales-app/test-similar-browser.cjs` um diese Fälle ergänzt; gesamter Testlauf `npm test`.
+
+### Veröffentlichung v0.46.1
+
+Veröffentlichung v0.46.1: Apps-Script-Version 80, bestehende Bereitstellung beibehalten. Quellcommit f7c7ec18b9bc8cb91a03c2002d8bb955dc2fcff8. Syntax-, Logik- und Browserprüfungen bestanden; Google-Codevergleich bestanden. GitHub-Sicherung/Tag werden anschließend ausgeführt und durch release:verify geprüft. Keine Skripteigenschaften oder Zugriffs-/Ausführungseinstellungen durch diese Veröffentlichung verändert. Live-Funktionstest gesondert dokumentieren. Zeitpunkt: 2026-12-01T12:22:08.184Z.
