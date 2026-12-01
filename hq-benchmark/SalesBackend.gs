@@ -1,6 +1,6 @@
 /** Sales pilot. All public RPCs authenticate. HQ write targets derive only from server-created jobs. */
 const SALES = Object.freeze({admin:'pp@markatus.de', edition:'coburger-70', projectNumber:'250334', projectName:'COBURGER Ausgabe #70', maxMs:210000});
-const SALES_RELEASE = '2026-12-01-r44';
+const SALES_RELEASE = '2026-12-01-r44.1';
 const SALES_COMPANY_CUSTOM_FIELDS=['Kundenklassifizierung','Kundenherkunft','Grund der Adressanlage','Erstelldatum'];
 const SALES_CUSTOMER_FORM_KEYS=['name','companyTypeId','industrialSector','newIndustry','subsystemId','responsibleUserId','homepage','description','street','houseNumber','zipCode','city','country','erstelldatum','Kundenherkunft','addressCreationReason'];
 const salesCompanyCustomKey_=name=>String(name||'').trim().toLowerCase();
@@ -4396,7 +4396,7 @@ function salesAuthOwner_(){const user=salesAuthRequest_?.user;if(!user?.admin)th
 function salesAuthRule_(method,args){
   if(['listSalesChangeReviews','respondSalesChangeReview','resolveSalesUnclearHistory','listSalesReminders','submitSalesFeedback'].includes(method))return 'home.read';
   if(['getSalesFeedbackSettings','listSalesFeedback'].includes(method))return 'settings.read';
-  if(method==='saveSalesFeedbackSettings')return 'settings.edit';
+  if(['saveSalesFeedbackSettings','setSalesFeedbackDone'].includes(method))return 'settings.edit';
   if(method==='saveSalesReminder')return 'communication.create';
   const rules={getSalesLeanState:'home.read',getSalesLeanCompany:'customers.read',getSalesLeanEdition:'magazine.read',saveSalesCompany:'company.create',saveSalesTestCompany:'company.create',saveSalesCompanyChange:'company.edit',saveSalesCommunication:'communication.create',saveSalesHistory:'communication.create',createSalesCustomerContact:'contact.create',getSalesSyncStatus:'sync.read',startSalesSync:'sync.run',pauseSalesSync:'sync.run',runSalesSyncStep:'sync.run',syncSalesLeanCompany:'sync.run',syncSalesLeanHistory:'sync.run',saveSalesLeanEditionSettings:'settings.edit',searchSalesProjects:'settings.edit',searchSalesCompanies:'sync.run',addSalesCompany:'sync.run',saveSalesEditionConfig:'settings.edit',setSalesEditionEnabled:'settings.edit',getSalesUnassigned:'sync.read',getSalesJobPreview:'sync.read',requestSalesCustomerDelete:'customers.read',requestSalesContactDelete:'customers.read'};
   if(method==='getSalesLeanView')return ({home:'home.read',customers:'customers.read',magazine:'magazine.read',contacts:'directory.read',invoices:'finance.read',admin:'settings.read',import:'sync.read',new:'company.create',change:'company.edit',test:'owner'})[args[0]]||'deny';
@@ -4427,6 +4427,7 @@ function salesAuthDispatch_(method,args){
   if(method==='getSalesFeedbackSettings')return getSalesFeedbackSettings();
   if(method==='listSalesFeedback')return listSalesFeedback();
   if(method==='saveSalesFeedbackSettings')return saveSalesFeedbackSettings(...args);
+  if(method==='setSalesFeedbackDone')return setSalesFeedbackDone(...args);
   const methods={getSalesJobInspection,getSalesLeanState,getSalesLeanView,getSalesLeanCompany,getSalesLeanEdition,saveSalesCompany,saveSalesTestCompany,saveSalesCompanyChange,saveSalesCommunication,saveSalesHistory,createSalesCustomerContact,getSalesSyncStatus,startSalesSync,pauseSalesSync,runSalesSyncStep,syncSalesLeanCompany,syncSalesLeanHistory,saveSalesLeanEditionSettings,searchSalesProjects,searchSalesCompanies,addSalesCompany,saveSalesEditionConfig,setSalesEditionEnabled,getSalesUnassigned,getSalesJobPreview,getSalesEditor,saveSalesEntityChange,getSalesStorageInventoryPage,getSalesTestAudit,setupSalesSyncWorker,runSalesJob,reconcileSalesJob,resolveSalesConflict,checkSalesHistoryBinding,queueSalesContactEmail,queueSalesMarkerCleanup,bindSalesCompanyResult,bindSalesCustomerContact,listSalesUsers,createSalesUserInvitation,updateSalesUser,logoutSalesUser,getSalesAuthSetup,saveSalesAuthSetup,setSalesDocumentExcluded,startSalesEditionRefresh,requestSalesCustomerDelete,requestSalesContactDelete,listSalesCustomerDeletions,decideSalesCustomerDelete};
   if(!Object.prototype.hasOwnProperty.call(methods,method))throw Error('AUTH_DENIED: Aktion nicht freigegeben.');
   salesAuthValidateWrite_(method,args);
@@ -4606,8 +4607,29 @@ function submitSalesFeedback(input){
     const index=salesRead_(SALES_FEEDBACK_INDEX)||{rows:[]},again=index.rows.find(r=>r.id===id);if(again)return answer(again);
     salesWrite_('sales_feedback/'+id,entry);
     const row={id,createdAt:entry.createdAt,author:entry.author,text,pageLabel:entry.pageLabel,report:entry.report,mail:entry.mail};
-    index.rows=[row,...index.rows].slice(0,SALES_FEEDBACK_KEEP);salesWrite_(SALES_FEEDBACK_INDEX,index);
+    index.rows=salesFeedbackTrim_([row,...index.rows]);salesWrite_(SALES_FEEDBACK_INDEX,index);
     return answer(row);
+  });
+}
+/** Keeps the list short: completed entries leave first, open ones stay as long as possible. */
+function salesFeedbackTrim_(rows){
+  rows=rows.slice();
+  for(let i=rows.length-1;rows.length>SALES_FEEDBACK_KEEP&&i>=0;i--)if(rows[i].doneAt)rows.splice(i,1);
+  return rows.slice(0,SALES_FEEDBACK_KEEP);
+}
+/** r44.1: mark feedback as done ("erledigt") or open it again. Needs "settings.edit". */
+function setSalesFeedbackDone(input){
+  const user=salesUser_(true),id=salesKey_(input?.id),done=input?.done===true;
+  if(typeof input?.done!=='boolean')throw Error('Ungültige Angabe.');
+  return salesLock_(()=>{
+    const index=salesRead_(SALES_FEEDBACK_INDEX)||{rows:[]},row=index.rows.find(r=>r.id===id);
+    if(!row)throw Error('Dieses Feedback ist nicht mehr in der Liste. Bitte die Liste neu laden.');
+    if(!!row.doneAt===done)return {feedback:row,message:done?'Feedback war bereits erledigt.':'Feedback war bereits offen.'};
+    if(done){row.doneAt=salesNow_();row.doneBy=user.email;}else{delete row.doneAt;delete row.doneBy;}
+    const entry=salesRead_('sales_feedback/'+id);
+    if(entry){if(done){entry.doneAt=row.doneAt;entry.doneBy=row.doneBy;}else{delete entry.doneAt;delete entry.doneBy;}salesWrite_('sales_feedback/'+id,entry);}
+    salesWrite_(SALES_FEEDBACK_INDEX,index);
+    return {feedback:row,message:done?'Feedback als erledigt markiert.':'Feedback wieder geöffnet.'};
   });
 }
 function getSalesFeedbackSettings(){salesUser_();return {recipients:salesFeedbackRecipients_()};}

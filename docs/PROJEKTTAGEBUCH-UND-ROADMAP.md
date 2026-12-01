@@ -2090,3 +2090,17 @@ Umsetzung r44:
 ### Veröffentlichung v0.44.0
 
 Veröffentlichung v0.44.0: Apps-Script-Version 76, bestehende Bereitstellung beibehalten. Quellcommit d8ee88a99d25dcdf193f96fd58cfe47b496b58c4. Syntax-, Logik- und Browserprüfungen bestanden; Google-Codevergleich bestanden. GitHub-Sicherung/Tag werden anschließend ausgeführt und durch release:verify geprüft. Keine Skripteigenschaften oder Zugriffs-/Ausführungseinstellungen durch diese Veröffentlichung verändert. Live-Funktionstest gesondert dokumentieren. Zeitpunkt: 2026-12-01T08:15:27.486Z.
+
+### 01.12.2026 – r44.1: Feedback als erledigt markieren
+
+Nutzerwunsch vom 01.12.2026 nach erfolgreichem Live-Test von r44 („funktioniert super“): Feedback soll sich in der Verwaltung auf „erledigt“ stellen lassen. Erledigtes Feedback erscheint nicht mehr in der normalen Liste, sondern in einem eigenen aufklappbaren Bereich „Abgeschlossenes Feedback“.
+
+Umsetzung r44.1:
+- Verwaltung → Feedback: aufklappbar „Offenes Feedback (Anzahl)“ und daneben eigenständig aufklappbar „Abgeschlossenes Feedback (Anzahl)“. Beide werden erst beim Aufklappen aus Firebase gelesen.
+- Jeder offene Eintrag hat „Als erledigt markieren“, jeder erledigte „Wieder öffnen“. Erledigte Einträge zeigen „Erledigt am … von …“.
+- Markieren darf, wer auch die Empfänger ändern darf (`settings.edit`). Mit `settings.read` sieht man beide Listen ohne Knöpfe. Diese Zuordnung ist eine vorläufige Annahme; der Nutzer hat sie nicht ausdrücklich festgelegt.
+- Der Status steht in der Liste `sales_meta/feedback` und im Archivdokument `sales_feedback/<id>` (1 Lese- und 2 Schreibvorgänge je Klick).
+- Ist die Liste voll (100 Einträge), fallen zuerst die ältesten erledigten Einträge heraus; offene bleiben so lange wie möglich. Alle Einträge bleiben im Archiv.
+- Kennung `2026-12-01-r44.1`. Keine Script Properties von Hand, keine Bereitstellungseinstellungen, keine neue Google-Berechtigung.
+
+**Lokal geprüft:** neue Fälle in `sales-app/test-feedback.cjs` (Rechte, Archiv, wiederholter Klick, Wieder öffnen, unbekannter Eintrag, Kürzung der vollen Liste) und `sales-app/test-navigation-browser.cjs` (erledigt → Abgeschlossenes Feedback → Wieder öffnen).

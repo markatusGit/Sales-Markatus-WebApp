@@ -72,8 +72,29 @@ function submitSalesFeedback(input){
     const index=salesRead_(SALES_FEEDBACK_INDEX)||{rows:[]},again=index.rows.find(r=>r.id===id);if(again)return answer(again);
     salesWrite_('sales_feedback/'+id,entry);
     const row={id,createdAt:entry.createdAt,author:entry.author,text,pageLabel:entry.pageLabel,report:entry.report,mail:entry.mail};
-    index.rows=[row,...index.rows].slice(0,SALES_FEEDBACK_KEEP);salesWrite_(SALES_FEEDBACK_INDEX,index);
+    index.rows=salesFeedbackTrim_([row,...index.rows]);salesWrite_(SALES_FEEDBACK_INDEX,index);
     return answer(row);
+  });
+}
+/** Keeps the list short: completed entries leave first, open ones stay as long as possible. */
+function salesFeedbackTrim_(rows){
+  rows=rows.slice();
+  for(let i=rows.length-1;rows.length>SALES_FEEDBACK_KEEP&&i>=0;i--)if(rows[i].doneAt)rows.splice(i,1);
+  return rows.slice(0,SALES_FEEDBACK_KEEP);
+}
+/** r44.1: mark feedback as done ("erledigt") or open it again. Needs "settings.edit". */
+function setSalesFeedbackDone(input){
+  const user=salesUser_(true),id=salesKey_(input?.id),done=input?.done===true;
+  if(typeof input?.done!=='boolean')throw Error('Ungültige Angabe.');
+  return salesLock_(()=>{
+    const index=salesRead_(SALES_FEEDBACK_INDEX)||{rows:[]},row=index.rows.find(r=>r.id===id);
+    if(!row)throw Error('Dieses Feedback ist nicht mehr in der Liste. Bitte die Liste neu laden.');
+    if(!!row.doneAt===done)return {feedback:row,message:done?'Feedback war bereits erledigt.':'Feedback war bereits offen.'};
+    if(done){row.doneAt=salesNow_();row.doneBy=user.email;}else{delete row.doneAt;delete row.doneBy;}
+    const entry=salesRead_('sales_feedback/'+id);
+    if(entry){if(done){entry.doneAt=row.doneAt;entry.doneBy=row.doneBy;}else{delete entry.doneAt;delete entry.doneBy;}salesWrite_('sales_feedback/'+id,entry);}
+    salesWrite_(SALES_FEEDBACK_INDEX,index);
+    return {feedback:row,message:done?'Feedback als erledigt markiert.':'Feedback wieder geöffnet.'};
   });
 }
 function getSalesFeedbackSettings(){salesUser_();return {recipients:salesFeedbackRecipients_()};}

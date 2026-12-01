@@ -61,7 +61,28 @@ test('recipients: "settings.edit" may change them, "settings.read" only sees the
   f.ctx.salesAuthDispatch_('saveSalesFeedbackSettings',[{recipients:''}]);assert.equal(f.props.SALES_FEEDBACK_EMAILS,'');
 });
 test('feedback functions cannot be called directly without the login gateway',()=>{
-  const f=fixture();for(const fn of ['submitSalesFeedback','listSalesFeedback','getSalesFeedbackSettings','saveSalesFeedbackSettings'])assert.throws(()=>f.ctx[fn]({requestId:rid(7),text:'Synthetic',recipients:''}),/AUTH_REQUIRED/);
+  const f=fixture();for(const fn of ['submitSalesFeedback','listSalesFeedback','getSalesFeedbackSettings','saveSalesFeedbackSettings','setSalesFeedbackDone'])assert.throws(()=>f.ctx[fn]({requestId:rid(7),id:rid(7),done:true,text:'Synthetic',recipients:''}),/AUTH_REQUIRED/);
   assert.equal(f.mails.length,0);
+});
+test('r44.1: "settings.edit" marks feedback done and opens it again; others may not',()=>{
+  const f=fixture();f.request(f.user('reader'));f.ctx.salesAuthDispatch_('submitSalesFeedback',[{requestId:rid(8),text:'Synthetic',context}]);
+  assert.throws(()=>f.ctx.salesAuthDispatch_('setSalesFeedbackDone',[{id:rid(8),done:true}]),/AUTH_DENIED/);
+  f.request(f.user('viewer',{'settings.read':true}));assert.throws(()=>f.ctx.salesAuthDispatch_('setSalesFeedbackDone',[{id:rid(8),done:true}]),/AUTH_DENIED/);
+  f.request(f.user('manager',{'settings.edit':true}));
+  const r=f.ctx.salesAuthDispatch_('setSalesFeedbackDone',[{id:rid(8),done:true}]);assert.match(r.message,/erledigt/);assert.equal(r.feedback.doneBy,'manager@example.invalid');
+  assert.ok(f.ctx.salesRead_('sales_meta/feedback').rows[0].doneAt);assert.ok(f.ctx.salesRead_('sales_feedback/'+rid(8)).doneAt,'archive follows');
+  assert.match(f.ctx.salesAuthDispatch_('setSalesFeedbackDone',[{id:rid(8),done:true}]).message,/bereits erledigt/);
+  f.ctx.salesAuthDispatch_('setSalesFeedbackDone',[{id:rid(8),done:false}]);
+  assert.equal(f.ctx.salesRead_('sales_meta/feedback').rows[0].doneAt,undefined);assert.equal(f.ctx.salesRead_('sales_feedback/'+rid(8)).doneAt,undefined);
+  assert.throws(()=>f.ctx.salesAuthDispatch_('setSalesFeedbackDone',[{id:rid(9),done:true}]),/nicht mehr in der Liste/);
+  assert.throws(()=>f.ctx.salesAuthDispatch_('setSalesFeedbackDone',[{id:rid(8),done:'ja'}]),/Ungültige Angabe/);
+});
+test('r44.1: a full list drops completed entries first and keeps older open ones',()=>{
+  const f=fixture();f.request(f.user('manager',{'settings.edit':true}));const id=i=>('g'+String(i).padStart(3,'0')).padEnd(32,'x');
+  for(let i=0;i<100;i++)f.ctx.salesAuthDispatch_('submitSalesFeedback',[{requestId:id(i),text:'Synthetic '+i,context}]);
+  for(let i=1;i<100;i++)f.ctx.salesAuthDispatch_('setSalesFeedbackDone',[{id:id(i),done:true}]);
+  for(let i=100;i<105;i++)f.ctx.salesAuthDispatch_('submitSalesFeedback',[{requestId:id(i),text:'Synthetic '+i,context}]);
+  const rows=f.ctx.salesRead_('sales_meta/feedback').rows;assert.equal(rows.length,100);
+  assert.ok(rows.some(r=>r.id===id(0)),'oldest open entry kept');assert.ok(!rows.some(r=>r.id===id(1)),'oldest done entry dropped');
 });
 console.log('PASS '+count+' feedback backend tests');

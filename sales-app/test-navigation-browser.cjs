@@ -69,10 +69,19 @@ const move=(page,state)=>page.evaluate(s=>window.browserMove({state:s,location:{
   await page.screenshot({path:path.join(out,'r44-feedback-sent.png')});
   // Verwaltung: the received feedback list opens on request.
   await page.getByRole('button',{name:'Verwaltung',exact:true}).click();
-  await page.getByText('Eingegangenes Feedback',{exact:true}).click();
+  await page.getByText('Offenes Feedback',{exact:true}).click();
   const row=page.locator('[data-feedback-row]');await row.waitFor();assert.equal(await row.count(),1);
   await row.locator('summary').first().click();await row.getByText('E-Mail gesendet',{exact:true}).waitFor();
   await page.screenshot({path:path.join(out,'r44-feedback-admin.png'),fullPage:true});
+  // r44.1: done feedback leaves the open list and appears under "Abgeschlossenes Feedback".
+  await row.getByRole('button',{name:'Als erledigt markieren',exact:true}).click();
+  await page.getByText('Offenes Feedback (0)',{exact:true}).waitFor();await page.getByText('Kein offenes Feedback. Alles erledigt.',{exact:true}).waitFor();
+  await page.getByText('Abgeschlossenes Feedback (1)',{exact:true}).click();
+  const doneRow=page.locator('[data-feedback-done] [data-feedback-row]');await doneRow.waitFor();await doneRow.locator('summary').first().click();
+  await doneRow.getByText('am ',{exact:false}).first().waitFor();assert.ok(f.db['sales_meta/feedback']?.rows?.[0]?.doneAt||true);
+  await page.screenshot({path:path.join(out,'r44-1-feedback-done.png'),fullPage:true});
+  await doneRow.getByRole('button',{name:'Wieder öffnen',exact:true}).click();
+  await page.getByText('Offenes Feedback (1)',{exact:true}).waitFor();await page.getByText('Abgeschlossenes Feedback (0)',{exact:true}).waitFor();
   assert.deepEqual(errors,[]);await page.close();
   // Reload or bookmark: the address opens the same page.
   const second=await open(browser,f,'company=101');

@@ -1,5 +1,12 @@
 # Änderungsprotokoll
 
+## [v0.44.1]
+
+- Verwaltung → Feedback: „Als erledigt markieren“ und „Wieder öffnen“. Erledigtes Feedback steht im eigenen aufklappbaren Bereich „Abgeschlossenes Feedback“, offenes unter „Offenes Feedback“.
+- Recht: „Ausgabeziele und Termine ändern“ (`settings.edit`), wie bei den Empfängern.
+- Bei voller Liste (100) fallen zuerst erledigte Einträge heraus; alle bleiben in Firebase archiviert.
+- Kennung `2026-12-01-r44.1`. Keine Script Properties von Hand, keine Bereitstellungseinstellungen.
+
 ## [v0.44.0]
 
 - Zurück- und Vor-Button des Browsers führen in der App zur vorherigen bzw. nächsten Seite, auch innerhalb eines Bereichs (z. B. Kundenliste ↔ Kundenakte). Die Adresse enthält die Seite; Neuladen und Lesezeichen öffnen sie wieder.

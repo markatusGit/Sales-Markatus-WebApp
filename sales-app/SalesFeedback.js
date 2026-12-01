@@ -2,7 +2,7 @@
   // the re-rendered app area, so typed text and the page underneath stay untouched while it is open.
   const salesFeedbackLog={pages:[],clicks:[],errors:[]};
   let salesFeedbackHostNode=null,salesFeedbackRequest='',salesFeedbackSending=false,salesFeedbackToastTimer=null,salesFeedbackLastKey='',salesFeedbackLastError='';
-  let feedbackSettings=null,feedbackSettingsLoading=false,feedbackRows=null,feedbackRowsOpen=false,feedbackRowsLoading=false,feedbackAdminError='';
+  let feedbackSettings=null,feedbackSettingsLoading=false,feedbackRows=null,feedbackRowsOpen=false,feedbackDoneOpen=false,feedbackRowsLoading=false,feedbackAdminError='';
   function salesFeedbackPush(list,row){list.push({at:new Date().toISOString(),...row});if(list.length>15)list.shift();}
   function salesFeedbackNewRequest(){return Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,'0')).join('');}
   function salesFeedbackHost(){
@@ -110,18 +110,28 @@
     const settings=!feedbackSettings?'<p class="m-muted">'+(feedbackSettingsLoading?'Empfänger werden geladen …':'Empfänger noch nicht geladen.')+'</p>'+(feedbackSettingsLoading?'':button('Empfänger laden','feedback-settings-load')):
       edit?'<form data-form="feedback-settings" class="m-form"><label class="m-field m-full">Empfänger für Feedback (eine E-Mail-Adresse pro Zeile)<textarea name="recipients">'+esc(recipients.join('\n'))+'</textarea></label><p class="m-muted m-full">Jedes Feedback geht an alle Adressen. Absender ist das Google-Konto, mit dem die App bereitgestellt ist. „Antworten“ geht an die Person, die das Feedback geschickt hat.</p><div class="m-full"><button class="m-button m-primary" '+(busy?'disabled':'')+'>Empfänger speichern</button></div></form>':
       '<p>Empfänger: '+esc(recipients.join(', ')||'Keine hinterlegt')+'</p>';
-    const rows=feedbackRows||[];
-    const list=feedbackRowsLoading&&!feedbackRows?'<p class="m-muted">Feedback wird geladen …</p>':!feedbackRows?'':rows.length?rows.map(r=>'<details class="m-plan" data-feedback-row="'+esc(r.id)+'"><summary>'+esc(new Date(r.createdAt).toLocaleString('de-DE'))+' · '+esc(r.author)+(r.pageLabel?' · '+esc(r.pageLabel):'')+' — '+esc(r.text.length>90?r.text.slice(0,90)+' …':r.text)+'</summary><p class="m-detail">'+esc(r.text)+'</p><p>'+feedbackMailLabel(r.mail)+'</p><details><summary>Alle mitgeschickten Angaben</summary><pre class="m-detail">'+esc(r.report||'')+'</pre></details></details>').join(''):empty('Noch kein Feedback eingegangen.');
+    const rows=feedbackRows||[],open=rows.filter(r=>!r.doneAt),done=rows.filter(r=>r.doneAt);
+    const item=r=>'<details class="m-plan" data-feedback-row="'+esc(r.id)+'"><summary>'+esc(new Date(r.createdAt).toLocaleString('de-DE'))+' · '+esc(r.author)+(r.pageLabel?' · '+esc(r.pageLabel):'')+' — '+esc(r.text.length>90?r.text.slice(0,90)+' …':r.text)+'</summary><p class="m-detail">'+esc(r.text)+'</p><p>'+feedbackMailLabel(r.mail)+'</p>'+
+      (r.doneAt?'<p>'+tag('Erledigt','good')+' <small>am '+esc(new Date(r.doneAt).toLocaleString('de-DE'))+' von '+esc(r.doneBy||'unbekannt')+'</small></p>':'')+
+      '<details><summary>Alle mitgeschickten Angaben</summary><pre class="m-detail">'+esc(r.report||'')+'</pre></details>'+
+      (edit?'<div class="m-test-actions">'+(r.doneAt?button('Wieder öffnen','feedback-reopen',r.id):button('Als erledigt markieren','feedback-done',r.id,true))+'</div>':'')+'</details>';
+    const loading=feedbackRowsLoading&&!feedbackRows?'<p class="m-muted">Feedback wird geladen …</p>':'';
+    const list=loading||(!feedbackRows?'':open.length?open.map(item).join(''):empty(rows.length?'Kein offenes Feedback. Alles erledigt.':'Noch kein Feedback eingegangen.'));
+    const doneList=loading||(!feedbackRows?'':done.length?done.map(item).join(''):empty('Noch kein Feedback abgeschlossen.'));
     return '<section class="m-panel m-section" data-feedback-admin><div class="m-panel-head"><h2>Feedback</h2></div><div class="m-panel-body">'+(feedbackAdminError?'<p class="m-error" role="alert">'+esc(feedbackAdminError)+'</p>':'')+settings+
-      '<details data-feedback-list '+(feedbackRowsOpen?'open':'')+'><summary>Eingegangenes Feedback'+(feedbackRows?' ('+rows.length+')':'')+'</summary>'+(feedbackRows?'<div class="m-test-actions">'+button('Liste neu laden','feedback-rows-load')+'</div>':'')+list+(feedbackRows?'<p class="m-muted">Die Liste zeigt die letzten 100 Einträge. Ältere Einträge bleiben in Firebase archiviert.</p>':'')+'</details></div></section>';
+      '<details data-feedback-list '+(feedbackRowsOpen?'open':'')+'><summary>Offenes Feedback'+(feedbackRows?' ('+open.length+')':'')+'</summary>'+(feedbackRows?'<div class="m-test-actions">'+button('Liste neu laden','feedback-rows-load')+'</div>':'')+list+(feedbackRows?'<p class="m-muted">Die Liste zeigt die letzten 100 Einträge; erledigte fallen zuerst heraus. Alle Einträge bleiben in Firebase archiviert.</p>':'')+'</details>'+
+      '<details data-feedback-done '+(feedbackDoneOpen?'open':'')+'><summary>Abgeschlossenes Feedback'+(feedbackRows?' ('+done.length+')':'')+'</summary>'+doneList+'</details></div></section>';
   }
   root.addEventListener('toggle',e=>{
+    if(e.target?.matches?.('[data-feedback-done]')){if(e.target.open===feedbackDoneOpen)return;feedbackDoneOpen=e.target.open;if(feedbackDoneOpen&&!feedbackRows&&!feedbackRowsLoading)salesFeedbackLoadRows();return;}
     if(!e.target?.matches?.('[data-feedback-list]'))return;
     // Re-rendering an open list also fires "toggle"; only a real change by the user loads.
     if(e.target.open===feedbackRowsOpen)return;feedbackRowsOpen=e.target.open;if(feedbackRowsOpen&&!feedbackRows&&!feedbackRowsLoading)salesFeedbackLoadRows();
   },true);
   root.addEventListener('click',e=>{
-    const b=e.target.closest('[data-action="feedback-settings-load"],[data-action="feedback-rows-load"]');if(!b||busy)return;e.stopImmediatePropagation();
+    const b=e.target.closest('[data-action="feedback-settings-load"],[data-action="feedback-rows-load"],[data-action="feedback-done"],[data-action="feedback-reopen"]');if(!b||busy)return;e.stopImmediatePropagation();
+    if(['feedback-done','feedback-reopen'].includes(b.dataset.action)){const id=b.dataset.id,done=b.dataset.action==='feedback-done';
+      act(async()=>{const r=await rpc('setSalesFeedbackDone',{id,done});feedbackRows=(feedbackRows||[]).map(row=>row.id===id?r.feedback:row);return r;},{preserve:true});return;}
     if(b.dataset.action==='feedback-settings-load')salesFeedbackLoadSettings();else{feedbackRows=null;salesFeedbackLoadRows();}
   });
   root.addEventListener('submit',e=>{
