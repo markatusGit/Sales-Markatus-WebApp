@@ -2104,3 +2104,7 @@ Umsetzung r44.1:
 - Kennung `2026-12-01-r44.1`. Keine Script Properties von Hand, keine Bereitstellungseinstellungen, keine neue Google-Berechtigung.
 
 **Lokal geprüft:** neue Fälle in `sales-app/test-feedback.cjs` (Rechte, Archiv, wiederholter Klick, Wieder öffnen, unbekannter Eintrag, Kürzung der vollen Liste) und `sales-app/test-navigation-browser.cjs` (erledigt → Abgeschlossenes Feedback → Wieder öffnen).
+
+### Veröffentlichung v0.44.1
+
+Veröffentlichung v0.44.1: Apps-Script-Version 77, bestehende Bereitstellung beibehalten. Quellcommit 1bfd63cbd0ed073ba8f3f9ffdb9d014ab561e1ba. Syntax-, Logik- und Browserprüfungen bestanden; Google-Codevergleich bestanden. GitHub-Sicherung/Tag werden anschließend ausgeführt und durch release:verify geprüft. Keine Skripteigenschaften oder Zugriffs-/Ausführungseinstellungen durch diese Veröffentlichung verändert. Live-Funktionstest gesondert dokumentieren. Zeitpunkt: 2026-12-01T08:44:39.469Z.
