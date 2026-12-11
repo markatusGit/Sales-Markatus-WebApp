@@ -2313,3 +2313,7 @@ Umsetzung r50:
 **Lokal geprüft:** Anmeldetests (schnelle Prüfung ohne Google-Aufruf, Sperre, Rechteänderung, Abmelden, geändertes Token, Sitzungsende 2 Uhr Winter/Sommer, Anmeldung kurz vor 2 Uhr), Browsertest (Sitzung gespeichert, zweimal F5 ohne Anmeldung, Abmelden löscht den Eintrag, Ablauf im Browser). Gesamter Testlauf `npm test` bestanden.
 
 Offen: Live-Messung r50. Falls die Google-Strecke danach weiter den Großteil ausmacht, sind die nächsten Hebel: Vorladen der Kundenakte beim Überfahren mit der Maus und ein kleineres Serverskript.
+
+### Veröffentlichung v0.50.0
+
+Veröffentlichung v0.50.0: Apps-Script-Version 84, bestehende Bereitstellung beibehalten. Quellcommit 0de12a04531969e77a53f0b06d13fc41122d9407. Syntax-, Logik- und Browserprüfungen bestanden; Google-Codevergleich bestanden. GitHub-Sicherung/Tag werden anschließend ausgeführt und durch release:verify geprüft. Keine Skripteigenschaften oder Zugriffs-/Ausführungseinstellungen durch diese Veröffentlichung verändert. Live-Funktionstest gesondert dokumentieren. Zeitpunkt: 2026-12-11T15:34:21.331Z.
