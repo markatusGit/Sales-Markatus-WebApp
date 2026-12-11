@@ -80,7 +80,15 @@
     const v=contactDialog.values;
     return '<dialog class="m-contact-dialog" data-contact-dialog aria-labelledby="contact-dialog-title"><form data-form="communication-contact"><h2 id="contact-dialog-title">Ansprechpartner anlegen</h2><p>'+esc(detail.company.name)+'</p><div class="m-form">'+field('Vorname','firstName',v.firstName||'','text',true)+field('Nachname','lastName',v.lastName||'','text',true)+field('Position','position',v.position||'')+field('E-Mail','eMail',v.eMail||'','email')+field('Mobiltelefon','phoneMobile',v.phoneMobile||'','tel')+field('Festnetztelefon','phoneLandline',v.phoneLandline||'','tel')+'</div><p class="m-muted">Vorname und Nachname sind Pflicht. Weitere Angaben sind optional.</p><p class="m-dialog-error" role="alert">'+esc(contactDialog.error||'')+'</p><div class="m-capture-actions"><button class="m-button m-primary" '+(busy?'disabled':'')+'>Anlegen</button>'+button('Abbrechen','communication-cancel')+'</div></form></dialog>';
   }
+  // r51: shown at once after a click while the record loads: all headings, data rows as placeholders, no buttons.
+  function companySkeleton(c){
+    const a=addr(c),place=a?[a.zipCode,a.city].filter(Boolean).join(' '):'',line=w=>'<span class="m-skel" style="width:'+w+'%" aria-hidden="true"></span>';
+    const panel=(title,body)=>'<section class="m-panel m-section"><div class="m-panel-head"><h2>'+title+'</h2></div><div class="m-panel-body">'+body+'</div></section>';
+    const facts=['Firmenart','Kundennummer','Branche','HQ-Unternehmensbereich','Verantwortlicher Benutzer','Homepage','Adresse','Beschreibung'].map((t,i)=>'<dt>'+t+'</dt><dd>'+line(35+(i*17)%50)+'</dd>').join('');
+    return '<div class="m-customer-workspace" data-tab="details" data-customer-loading aria-busy="true"><div id="customer-details" class="m-customer-details">'+head(c.name||'Kunde',place)+'<p class="m-muted">Kundendaten werden geladen …</p>'+panel('Allgemein','<dl class="m-dl">'+facts+'</dl>')+panel('Ansprechpartner',line(70)+line(55))+panel('Projekte',line(60))+'</div><div id="customer-communication" class="m-communication-column"><aside class="m-communication m-panel" aria-label="Kundenkommunikation"><div class="m-capture"><h2>Kommunikation</h2><p class="m-muted m-customer-label">'+esc(c.name||'')+'</p>'+line(90)+line(40)+'</div><div class="m-history-scroll">'+panel('Kontakt-Historie',line(80)+line(65)+line(75))+'</div></aside></div></div>';
+  }
   function company(){
+    if(detail?.loading)return companySkeleton(detail.company);
     const c=detail?.company||companies().find(x=>String(x.id)===String(selected));
     if(!detail&&c)detail={company:{companyTypes:[],responsibleUsers:[],customFields:[],...c},contacts:[],histories:[]};
     if(!c)return empty('Firma fehlt.');
@@ -97,7 +105,7 @@
     if(communicationClock){clearInterval(communicationClock);communicationClock=null;}
     root.classList?.toggle('m-customer-open',view==='company');
     document.body?.classList.toggle('sales-customer-open',view==='company');
-    const box=root.querySelector('.m-customer-workspace');if(!box)return;
+    const box=root.querySelector('.m-customer-workspace');if(!box||box.hasAttribute('data-customer-loading'))return;
     box.dataset.communicationRef=communicationKey();const d=communicationDraft();
     customerListsAfterRender();
     filterCommunicationHistory();

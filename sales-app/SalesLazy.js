@@ -34,6 +34,16 @@
       loadedViews.clear();viewCache.clear();companyCache.clear();editionCache.clear();cacheGeneration++;
     }
   }
+  // r51: switch to the customer page at once (skeleton from the list row) and fill it when the record arrives.
+  async function openCompanyNow(id){
+    id=String(id);
+    const row=!companyCache.has(id)&&state&&companies().find(c=>String(c.id)===id||String(c.hqId||'')===id);
+    if(!row)return loadCompany(id);
+    const before={view,detail,selected};
+    selected=id;detail={loading:true,company:row};view='company';render();
+    try{return await loadCompany(id);}
+    catch(e){if(detail?.loading){view=before.view;detail=before.detail;selected=before.selected;}throw e;}
+  }
   async function loadCompany(id,fresh=false){
     id=String(id);if(fresh)companyCache.delete(id);
     if(!companyCache.has(id))companyCache.set(id,await rpc('getSalesCompany',id));

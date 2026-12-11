@@ -5,7 +5,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  try{
   const page=await browser.newPage(),calls=[],errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',r=>r.abort());
   await page.exposeFunction('fixtureRpc',(name,args)=>{calls.push({name,args});return JSON.parse(JSON.stringify(f.ctx[name](...args)));});
-  await page.evaluate(()=>{window.auditTimers=[];const real=window.setInterval;window.setInterval=(fn,ms)=>{window.auditTimers.push({fn,ms});return real(fn,ms);};const chain=(ok,fail)=>new Proxy({},{get(_,name){if(name==='withSuccessHandler')return f=>chain(f,fail);if(name==='withFailureHandler')return f=>chain(ok,f);return (...args)=>window.fixtureRpc(name,args).then(ok,fail);}});window.google={script:{run:chain(()=>{},()=>{})}};});
+  await page.evaluate(()=>{window.auditTimers=[];const real=window.setInterval;window.setInterval=(fn,ms)=>{window.auditTimers.push({fn,ms});return real(fn,ms);};const chain=(ok,fail)=>new Proxy({},{get(_,name){if(name==='withSuccessHandler')return f=>chain(f,fail);if(name==='withFailureHandler')return f=>chain(ok,f);return (...args)=>Promise.resolve(name==='getSalesLeanCompany'&&window.holdCompany).then(()=>window.fixtureRpc(name,args)).then(ok,fail);}});window.google={script:{run:chain(()=>{},()=>{})}};});
   await page.setContent(fs.readFileSync(__dirname+'/../hq-benchmark/Sales.html','utf8'));await page.getByRole('heading',{name:'Mein Tag',exact:true}).waitFor();
   assert.deepEqual(calls.map(c=>c.name),['getSalesLeanState']);assert.deepEqual(await page.evaluate(()=>auditTimers.map(t=>t.ms)),[]);
   // r49: exactly one background request for the customer name list after the start; Home stays as it is.
@@ -18,8 +18,16 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
   await page.getByRole('button',{name:'Kunden',exact:true}).click();await page.getByLabel('Nach Namen suchen',{exact:true}).waitFor();
   assert.equal(calls.length,2,'Kunden opens from the preloaded list without a request');
   const beforeSearch=calls.length;await page.getByLabel('Nach Namen suchen',{exact:true}).fill('Synthetic');assert.equal(calls.length,beforeSearch);
-  await page.getByRole('button',{name:'Synthetic prospect',exact:true}).click();await page.getByRole('heading',{name:'Synthetic prospect',exact:true}).waitFor();
-  assert.equal(calls.filter(c=>c.name==='getSalesLeanCompany').length,1);
+  // r51: the customer page appears at once with all headings while the record is still loading.
+  await page.evaluate(()=>{window.holdCompany=new Promise(r=>window.releaseCompany=r);});
+  await page.getByRole('button',{name:'Synthetic prospect',exact:true}).click();await page.locator('[data-customer-loading]').waitFor();
+  await page.getByRole('heading',{name:'Synthetic prospect',exact:true}).waitFor();
+  for(const h of ['Allgemein','Ansprechpartner','Projekte','Kommunikation','Kontakt-Historie'])assert.equal(await page.getByRole('heading',{name:h,exact:true}).isVisible(),true,h+' visible while loading');
+  assert.equal(await page.getByText('Kundendaten werden geladen …',{exact:true}).isVisible(),true);assert.equal(await page.locator('[data-customer-loading] button').count(),0,'no actions on placeholders');
+  assert.equal(calls.filter(c=>c.name==='getSalesLeanCompany').length,0,'request still held');
+  await page.evaluate(()=>{window.holdCompany=null;window.releaseCompany();});await page.locator('[data-customer-loading]').waitFor({state:'detached'});
+  await page.getByRole('heading',{name:'Synthetic prospect',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Zur Kundenliste',exact:true}).isVisible(),true);
+  assert.equal(calls.filter(c=>c.name==='getSalesLeanCompany').length,1);assert.deepEqual(errors,[]);
   await page.getByRole('button',{name:'Zur Kundenliste',exact:true}).click();await page.getByLabel('Nach Namen suchen',{exact:true}).waitFor();
   await page.getByRole('button',{name:'Synthetic prospect',exact:true}).click();await page.getByRole('heading',{name:'Synthetic prospect',exact:true}).waitFor();assert.equal(calls.filter(c=>c.name==='getSalesLeanCompany').length,1);
   const stored=f.ctx.salesRead_('sales_companies/102');stored.company.name='Synthetic explicit refresh';f.ctx.salesWrite_('sales_companies/102',stored);

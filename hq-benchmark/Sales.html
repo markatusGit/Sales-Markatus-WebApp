@@ -128,9 +128,9 @@ body.sales-customer-open{padding:0;height:100dvh;overflow:hidden}
 #magazin-vertrieb .m-status[data-empty]{display:none}
 </style>
 <style>
-body{margin:0;background:#111315;color:#f4f2ed;font-family:Arial,sans-serif}#magazin-vertrieb{max-width:1500px;margin:auto;min-height:100vh;border-radius:0}button{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}#magazin-vertrieb[aria-busy="true"] button:disabled{cursor:wait}.m-history-content{white-space:pre-wrap;overflow-wrap:anywhere}.m-history-content p{margin:0 0 .65em}.m-history-content p:last-child{margin-bottom:0}.m-history-content table{border-collapse:collapse;max-width:100%;display:block;overflow:auto}.m-history-content td,.m-history-content th{padding:6px;border:1px solid var(--m-line)}.m-history-content blockquote{border-left:3px solid var(--m-line);margin:10px 0;padding-left:12px}.m-nav button{min-height:42px}.m-data-table{display:block;overflow-x:auto}.m-data-table td{min-width:100px}.m-detail{white-space:pre-wrap;overflow-wrap:anywhere}.m-status{padding:12px 20px;border-bottom:1px solid var(--m-line)}.m-error{color:var(--m-warn)}.m-test-actions{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.m-value{overflow-wrap:anywhere}.m-jobs pre{max-height:300px;overflow:auto;white-space:pre-wrap}.m-check input{width:auto}.m-login{padding:40px}a{color:inherit}.m-form select{min-height:43px}#magazin-vertrieb input{background:var(--m-surface);color:var(--m-text);border:1px solid var(--m-line);border-radius:6px;padding:11px 12px;width:100%;min-width:0}#magazin-vertrieb .m-dl{grid-template-columns:minmax(110px,160px) minmax(0,1fr)}#magazin-vertrieb .m-dl dt{overflow-wrap:anywhere}@media(max-width:500px){#magazin-vertrieb .m-dl{grid-template-columns:1fr;gap:4px}#magazin-vertrieb .m-dl dd{margin-bottom:12px}}
+body{margin:0;background:#111315;color:#f4f2ed;font-family:Arial,sans-serif}#magazin-vertrieb{max-width:1500px;margin:auto;min-height:100vh;border-radius:0}button{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}#magazin-vertrieb[aria-busy="true"] button:disabled{cursor:wait}.m-history-content{white-space:pre-wrap;overflow-wrap:anywhere}.m-history-content p{margin:0 0 .65em}.m-history-content p:last-child{margin-bottom:0}.m-history-content table{border-collapse:collapse;max-width:100%;display:block;overflow:auto}.m-history-content td,.m-history-content th{padding:6px;border:1px solid var(--m-line)}.m-history-content blockquote{border-left:3px solid var(--m-line);margin:10px 0;padding-left:12px}.m-nav button{min-height:42px}.m-data-table{display:block;overflow-x:auto}.m-data-table td{min-width:100px}.m-detail{white-space:pre-wrap;overflow-wrap:anywhere}.m-status{padding:12px 20px;border-bottom:1px solid var(--m-line)}.m-error{color:var(--m-warn)}.m-test-actions{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.m-value{overflow-wrap:anywhere}.m-jobs pre{max-height:300px;overflow:auto;white-space:pre-wrap}.m-check input{width:auto}.m-login{padding:40px}a{color:inherit}.m-form select{min-height:43px}#magazin-vertrieb input{background:var(--m-surface);color:var(--m-text);border:1px solid var(--m-line);border-radius:6px;padding:11px 12px;width:100%;min-width:0}#magazin-vertrieb .m-dl{grid-template-columns:minmax(110px,160px) minmax(0,1fr)}#magazin-vertrieb .m-dl dt{overflow-wrap:anywhere}@keyframes m-skel{from{background-position:100% 0}to{background-position:-100% 0}}.m-skel{display:block;height:.85em;margin:.45em 0;border-radius:4px;background:linear-gradient(90deg,rgba(128,128,128,.14),rgba(128,128,128,.32),rgba(128,128,128,.14));background-size:200% 100%;animation:m-skel 1.3s linear infinite}@media(prefers-reduced-motion:reduce){.m-skel{animation:none}}@media(max-width:500px){#magazin-vertrieb .m-dl{grid-template-columns:1fr;gap:4px}#magazin-vertrieb .m-dl dd{margin-bottom:12px}}
 input[type="checkbox"]{width:auto!important}.m-project-current{display:flex;align-items:center;gap:8px;grid-column:1/-1}details>summary{cursor:pointer;line-height:1.5;padding:8px 0}details[open]>summary{margin-bottom:8px}.m-plan{margin:12px 0;padding:12px;border:1px solid var(--m-line);border-radius:8px}.m-row h3,.m-plan,.m-row details{overflow-wrap:anywhere}.m-plan ul{padding-left:20px}.m-plan li{margin:6px 0}
-</style></head><body><div id="magazin-vertrieb" data-theme="dark"><div class="m-login"><h1>Sales Markatus</h1><p>App startet · Oberfläche 2026-12-11-r50</p><p>Falls diese Anzeige stehen bleibt, bitte diesen Text einschließlich Versionskennung melden.</p></div></div>
+</style></head><body><div id="magazin-vertrieb" data-theme="dark"><div class="m-login"><h1>Sales Markatus</h1><p>App startet · Oberfläche 2026-12-11-r51</p><p>Falls diese Anzeige stehen bleibt, bitte diesen Text einschließlich Versionskennung melden.</p></div></div>
 <script>
 // This small, independent guard remains usable when the main application script fails to start.
 window.__salesStarted=false;
@@ -141,7 +141,7 @@ window.__salesStarted=false;
     var root=document.getElementById('magazin-vertrieb');
     if(!root)return;
     reported=true;
-    root.innerHTML='<div class="m-login"><h1>App-Start fehlgeschlagen</h1><p>Bitte die folgende technische Meldung einschließlich Versionskennung mitteilen.</p><pre class="m-detail"></pre><p>Oberfläche 2026-12-11-r50</p></div>';
+    root.innerHTML='<div class="m-login"><h1>App-Start fehlgeschlagen</h1><p>Bitte die folgende technische Meldung einschließlich Versionskennung mitteilen.</p><pre class="m-detail"></pre><p>Oberfläche 2026-12-11-r51</p></div>';
     root.querySelector('pre').textContent=message;
   }
   window.addEventListener('error',function(event){
@@ -155,8 +155,8 @@ window.__salesStarted=false;
 (() => {
   'use strict';
   const root=document.getElementById('magazin-vertrieb');
-  const APP_RELEASE='2026-12-11-r50';
-  const UI_BUILD='2026-12-11-r50';
+  const APP_RELEASE='2026-12-11-r51';
+  const UI_BUILD='2026-12-11-r51';
   // Keep protocol slashes separate: HtmlService can misread them as a comment after template literals.
   function normalizeHomepageInput(value){const trimmed=value.trim();return !trimmed||/^https?:[/][/]/i.test(trimmed)?trimmed:['https:','',trimmed].join('/');}
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -580,6 +580,16 @@ if(typeof module!=='undefined'&&module.exports)module.exports={SALES_PERMISSION_
       loadedViews.clear();viewCache.clear();companyCache.clear();editionCache.clear();cacheGeneration++;
     }
   }
+  // r51: switch to the customer page at once (skeleton from the list row) and fill it when the record arrives.
+  async function openCompanyNow(id){
+    id=String(id);
+    const row=!companyCache.has(id)&&state&&companies().find(c=>String(c.id)===id||String(c.hqId||'')===id);
+    if(!row)return loadCompany(id);
+    const before={view,detail,selected};
+    selected=id;detail={loading:true,company:row};view='company';render();
+    try{return await loadCompany(id);}
+    catch(e){if(detail?.loading){view=before.view;detail=before.detail;selected=before.selected;}throw e;}
+  }
   async function loadCompany(id,fresh=false){
     id=String(id);if(fresh)companyCache.delete(id);
     if(!companyCache.has(id))companyCache.set(id,await rpc('getSalesCompany',id));
@@ -936,7 +946,15 @@ if(typeof module!=='undefined'&&module.exports)module.exports={SALES_PERMISSION_
     const v=contactDialog.values;
     return '<dialog class="m-contact-dialog" data-contact-dialog aria-labelledby="contact-dialog-title"><form data-form="communication-contact"><h2 id="contact-dialog-title">Ansprechpartner anlegen</h2><p>'+esc(detail.company.name)+'</p><div class="m-form">'+field('Vorname','firstName',v.firstName||'','text',true)+field('Nachname','lastName',v.lastName||'','text',true)+field('Position','position',v.position||'')+field('E-Mail','eMail',v.eMail||'','email')+field('Mobiltelefon','phoneMobile',v.phoneMobile||'','tel')+field('Festnetztelefon','phoneLandline',v.phoneLandline||'','tel')+'</div><p class="m-muted">Vorname und Nachname sind Pflicht. Weitere Angaben sind optional.</p><p class="m-dialog-error" role="alert">'+esc(contactDialog.error||'')+'</p><div class="m-capture-actions"><button class="m-button m-primary" '+(busy?'disabled':'')+'>Anlegen</button>'+button('Abbrechen','communication-cancel')+'</div></form></dialog>';
   }
+  // r51: shown at once after a click while the record loads: all headings, data rows as placeholders, no buttons.
+  function companySkeleton(c){
+    const a=addr(c),place=a?[a.zipCode,a.city].filter(Boolean).join(' '):'',line=w=>'<span class="m-skel" style="width:'+w+'%" aria-hidden="true"></span>';
+    const panel=(title,body)=>'<section class="m-panel m-section"><div class="m-panel-head"><h2>'+title+'</h2></div><div class="m-panel-body">'+body+'</div></section>';
+    const facts=['Firmenart','Kundennummer','Branche','HQ-Unternehmensbereich','Verantwortlicher Benutzer','Homepage','Adresse','Beschreibung'].map((t,i)=>'<dt>'+t+'</dt><dd>'+line(35+(i*17)%50)+'</dd>').join('');
+    return '<div class="m-customer-workspace" data-tab="details" data-customer-loading aria-busy="true"><div id="customer-details" class="m-customer-details">'+head(c.name||'Kunde',place)+'<p class="m-muted">Kundendaten werden geladen …</p>'+panel('Allgemein','<dl class="m-dl">'+facts+'</dl>')+panel('Ansprechpartner',line(70)+line(55))+panel('Projekte',line(60))+'</div><div id="customer-communication" class="m-communication-column"><aside class="m-communication m-panel" aria-label="Kundenkommunikation"><div class="m-capture"><h2>Kommunikation</h2><p class="m-muted m-customer-label">'+esc(c.name||'')+'</p>'+line(90)+line(40)+'</div><div class="m-history-scroll">'+panel('Kontakt-Historie',line(80)+line(65)+line(75))+'</div></aside></div></div>';
+  }
   function company(){
+    if(detail?.loading)return companySkeleton(detail.company);
     const c=detail?.company||companies().find(x=>String(x.id)===String(selected));
     if(!detail&&c)detail={company:{companyTypes:[],responsibleUsers:[],customFields:[],...c},contacts:[],histories:[]};
     if(!c)return empty('Firma fehlt.');
@@ -953,7 +971,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports={SALES_PERMISSION_
     if(communicationClock){clearInterval(communicationClock);communicationClock=null;}
     root.classList?.toggle('m-customer-open',view==='company');
     document.body?.classList.toggle('sales-customer-open',view==='company');
-    const box=root.querySelector('.m-customer-workspace');if(!box)return;
+    const box=root.querySelector('.m-customer-workspace');if(!box||box.hasAttribute('data-customer-loading'))return;
     box.dataset.communicationRef=communicationKey();const d=communicationDraft();
     customerListsAfterRender();
     filterCommunicationHistory();
@@ -1464,7 +1482,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports={SALES_PERMISSION_
   function salesOpenRoute(route){
     return act(async()=>{
       search='';message='';
-      if(route.view==='company'){historyFilter='all';selected=route.id;detail=await loadCompany(route.id);if(detail?.company?.localDraftId)selected=detail.company.id;view='company';return;}
+      if(route.view==='company'){historyFilter='all';selected=route.id;detail=await openCompanyNow(route.id);if(detail?.company?.localDraftId)selected=detail.company.id;view='company';return;}
       if(route.view==='preview'){preview=await rpc('getSalesJobPreview',route.id);view='preview';return;}
       if(route.view==='business'){
         if(!route.editor){selected=route.id;detail=await loadCompany(route.id);view='company';return;}
@@ -1784,7 +1802,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports={SALES_PERMISSION_
 
   root.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b)return;const a=b.dataset.action,id=b.dataset.id;if(a==='pause-import'){v1Click(a,id);return;}if(busy)return;if(deleteClick(a,id))return;if(v1Click(a,id))return;if(a==='theme'){theme=theme==='dark'?'light':'dark';root.dataset.theme=theme;b.textContent=theme==='dark'?'Helle Ansicht':'Dunkle Ansicht';try{localStorage.setItem('sales-theme',theme);}catch(_){}return;}if(a==='nav')return act(async()=>{search='';message='';await openView(id);});
     if(a==='reload')return act(async()=>{await refreshCurrentView();return {message:'Diese Ansicht frisch aus Firebase geladen. Kein HQ-Aufruf.'};});
-    if(a==='company')return act(async()=>{historyFilter='all';selected=id;detail=await loadCompany(id);if(detail?.company?.localDraftId)selected=detail.company.id;view='company';});
+    if(a==='company')return act(async()=>{historyFilter='all';selected=id;detail=await openCompanyNow(id);if(detail?.company?.localDraftId)selected=detail.company.id;view='company';});
     if(a==='read-company')return act(async()=>{detail=await loadCompany(id,true);return {message:detail?'Firmendetails aus Firebase geladen.':'Noch keine Firmendetails in Firebase. Bitte den Detailimport starten.'};});
     if(a==='sync-history')return act(()=>rpc('syncSalesHistory',id));
     if(a==='check-history-binding')return act(async()=>{try{return await rpc('checkSalesHistoryBinding',id);}finally{if(view==='company')detail=await loadCompany(selected,true);}});

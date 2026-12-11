@@ -62,7 +62,7 @@
   function salesOpenRoute(route){
     return act(async()=>{
       search='';message='';
-      if(route.view==='company'){historyFilter='all';selected=route.id;detail=await loadCompany(route.id);if(detail?.company?.localDraftId)selected=detail.company.id;view='company';return;}
+      if(route.view==='company'){historyFilter='all';selected=route.id;detail=await openCompanyNow(route.id);if(detail?.company?.localDraftId)selected=detail.company.id;view='company';return;}
       if(route.view==='preview'){preview=await rpc('getSalesJobPreview',route.id);view='preview';return;}
       if(route.view==='business'){
         if(!route.editor){selected=route.id;detail=await loadCompany(route.id);view='company';return;}

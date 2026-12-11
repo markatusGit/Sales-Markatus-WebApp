@@ -2317,3 +2317,18 @@ Offen: Live-Messung r50. Falls die Google-Strecke danach weiter den Großteil au
 ### Veröffentlichung v0.50.0
 
 Veröffentlichung v0.50.0: Apps-Script-Version 84, bestehende Bereitstellung beibehalten. Quellcommit 0de12a04531969e77a53f0b06d13fc41122d9407. Syntax-, Logik- und Browserprüfungen bestanden; Google-Codevergleich bestanden. GitHub-Sicherung/Tag werden anschließend ausgeführt und durch release:verify geprüft. Keine Skripteigenschaften oder Zugriffs-/Ausführungseinstellungen durch diese Veröffentlichung verändert. Live-Funktionstest gesondert dokumentieren. Zeitpunkt: 2026-12-11T15:34:21.331Z.
+
+## 11.12.2026 – r51: Kundenakte öffnet sofort
+
+**Live-Messung r50 (vom Nutzer gemeldet):** Kundenakte 4,1 s / 3,9 s / 4,1 s, davon Anmeldeprüfung 0,4–0,6 s, Daten 0,1 s, Google-Übertragung 3,2–3,6 s, Antwort 2–5 KB.
+
+Bewertung: Die Antwort ist klein. Die rund 3,3 s sind die feste Grundzeit von Google Apps Script pro Aufruf (Skriptstart und Weiterleitung). „Serverstart 0,0 s“ erfasst diese Startzeit nicht, weil die Messung erst nach dem Laden des Skripts beginnt.
+
+Nutzerentscheidung (11.12.2026): Sofortiges Umschalten mit Nachladen umsetzen; außerdem das Serverskript verkleinern.
+
+Umsetzung r51:
+- Klick auf einen Kunden zeigt sofort die Kundenseite mit Name, Ort und allen Überschriften. Die Werte sind graue Platzhalter (bei „Bewegung reduzieren“ ohne Animation). Ist die Akte schon im Zwischenspeicher, erscheint sie wie bisher direkt. Gilt auch für Zurück/Vorwärts im Browser.
+- Verkleinern des Serverskripts geprüft und nicht umgesetzt: Der Code der App selbst macht etwa 92 % aus und wird vollständig gebraucht. Die alten Teile (HQ-Test, Umsatztest) sind zusammen nur rund 20 KB von 530 KB, und der Firebase-Pilot nutzt Teile davon. Erwarteter Gewinn deutlich unter 0,1 s; dafür würden funktionierende Testwerkzeuge entfallen und die Veröffentlichungsprüfung müsste geändert werden. Die frühere Schätzung „0,2–0,5 s“ war zu hoch. Bleibt als mögliche Aufräumarbeit, nicht als Beschleunigung.
+- Kennung `2026-12-11-r51`. Keine Script Properties von Hand, keine Bereitstellungseinstellungen.
+
+**Lokal geprüft:** Browsertest mit zurückgehaltener Antwort (Platzhalterseite mit allen Überschriften, keine Knöpfe, danach gefüllte Akte, keine Fehler), Bildschirmfoto der Platzhalterseite angesehen. Gesamter Testlauf `npm test` bestanden.

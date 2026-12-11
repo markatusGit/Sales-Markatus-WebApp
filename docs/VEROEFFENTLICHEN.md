@@ -1,5 +1,15 @@
 # Geprüft nach Google veröffentlichen und nach GitHub sichern
 
+## r51: Kundenakte öffnet sofort
+
+Keine Script Properties von Hand und keine Bereitstellungseinstellungen.
+
+- Die App neu laden (F5). Erwartet wird „Mein Tag“ ohne Anmeldung und die Kennung „2026-12-11-r51“.
+- Auf „Kunden“ klicken und einen Kunden öffnen, der heute noch nicht geöffnet war.
+- Erwartet wird sofort die Kundenseite mit Name und Überschriften und grauen Platzhaltern. Nach etwa 3–4 Sekunden erscheinen die Daten.
+- Bleibt die alte Liste stehen, bis alles geladen ist, das melden.
+- Denselben Kunden über „Zur Kundenliste“ erneut öffnen. Erwartet wird die Akte sofort mit Daten.
+
 ## r50: Angemeldet bleiben und Ladezeit prüfen
 
 Keine Script Properties von Hand und keine Bereitstellungseinstellungen.

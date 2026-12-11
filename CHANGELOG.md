@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## [v0.51.0]
+
+- Kundenakte öffnet sofort: Nach dem Klick erscheint die Kundenseite ohne Wartezeit mit Name, Ort und allen Überschriften (Allgemein, Ansprechpartner, Projekte, Kommunikation, Kontakt-Historie). Die Werte erscheinen als graue Platzhalter und werden gefüllt, sobald die Daten da sind. Auf den Platzhaltern gibt es keine Knöpfe. Schlägt das Laden fehl, kehrt die App zur vorherigen Ansicht zurück und zeigt die Meldung.
+- Kennung `2026-12-11-r51`. Keine Script Properties von Hand, keine Bereitstellungseinstellungen.
+
 ## [v0.50.0]
 
 - Angemeldet bleiben: Nach dem Neuladen (F5) ist keine neue Anmeldung nötig. Eine Sitzung gilt bis zur nächsten Nacht um 2 Uhr (Zeit des Nachtlaufs), mindestens eine Stunde. Im Browser werden nur Sitzungsschlüssel, Rechtestand und Ablaufzeit gespeichert; „Abmelden“ und jede beendete Sitzung löschen sie. Ein Einladungslink nutzt nie eine gespeicherte Sitzung.
