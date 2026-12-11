@@ -2286,3 +2286,7 @@ Messung nachher (Prüfmodell): Kundenakte 5 Lesezugriffe in 1 Firebase-Anfrage (
 Offen: Live-Messung nach der Veröffentlichung (Werte aus der Fußzeile). Erst danach ist bekannt, wie viel der Wartezeit Google selbst verursacht (Übertragung und Start des Skripts). Je nach Ergebnis mögliche nächste Schritte: gezieltes Vorladen zuletzt geöffneter Kunden, Verkleinern des Serverskripts.
 
 **Lokal geprüft:** Anmeldetest (Sammelabruf, gesperrter Nutzer, ungültiges Google-Token), Prüfmodell (Kundenakte 5 Lesezugriffe in 1 Anfrage), Browsertest (genau eine Hintergrundanfrage für die Kundenliste, „Kunden“ danach ohne Anfrage). Gesamter Testlauf `npm test` bestanden.
+
+### Veröffentlichung v0.49.0
+
+Veröffentlichung v0.49.0: Apps-Script-Version 83, bestehende Bereitstellung beibehalten. Quellcommit b4a7858d5e56a5563f33d3f4318ad9806b03a28e. Syntax-, Logik- und Browserprüfungen bestanden; Google-Codevergleich bestanden. GitHub-Sicherung/Tag werden anschließend ausgeführt und durch release:verify geprüft. Keine Skripteigenschaften oder Zugriffs-/Ausführungseinstellungen durch diese Veröffentlichung verändert. Live-Funktionstest gesondert dokumentieren. Zeitpunkt: 2026-12-11T14:39:26.708Z.
