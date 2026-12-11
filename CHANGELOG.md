@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## [v0.50.0]
+
+- Angemeldet bleiben: Nach dem Neuladen (F5) ist keine neue Anmeldung nötig. Eine Sitzung gilt bis zur nächsten Nacht um 2 Uhr (Zeit des Nachtlaufs), mindestens eine Stunde. Im Browser werden nur Sitzungsschlüssel, Rechtestand und Ablaufzeit gespeichert; „Abmelden“ und jede beendete Sitzung löschen sie. Ein Einladungslink nutzt nie eine gespeicherte Sitzung.
+- Anmeldeprüfung schneller: Hat Google das Konto einer Sitzung in den letzten 10 Minuten bestätigt, werden Sitzung und Rechte in einer Runde gelesen und nur die wiederholte Google-Kontoprüfung entfällt. Sperren, Rechteänderungen, Abmelden und gesperrte Sitzungen wirken weiterhin beim nächsten Klick.
+- Antworten des Servers werden als ein JSON-Text übertragen statt als großes Objekt (schnellere Übertragung durch Google).
+- Ladezeit-Anzeige erweitert um „Serverstart“ und „Antwort … KB“.
+- Kennung `2026-12-11-r50`. Keine Script Properties von Hand, keine Bereitstellungseinstellungen.
+
 ## [v0.49.0]
 
 - Kundenakte schneller: Die fünf Firebase-Dokumente einer Kundenakte kommen in einer Sammelanfrage statt in fünf Anfragen nacheinander. Gleich viele Lesezugriffe (5). Große, aufgeteilte Akten laden ihre Teile ebenfalls gesammelt, ebenso die App-Historienaufträge eines Kunden.

@@ -1,5 +1,17 @@
 # Geprüft nach Google veröffentlichen und nach GitHub sichern
 
+## r50: Angemeldet bleiben und Ladezeit prüfen
+
+Keine Script Properties von Hand und keine Bereitstellungseinstellungen.
+
+- Die App neu laden. Erwartet wird die Anmeldeseite, weil die alte Sitzung noch nicht gespeichert war.
+- Einmal anmelden. Erwartet wird „2026-12-11-r50“ und „Mein Tag“.
+- F5 drücken. Erwartet wird „Mein Tag“ ohne Anmeldefenster. Erscheint die Anmeldung, das melden.
+- Den Browser-Tab schließen und die App neu öffnen. Erwartet wird wieder „Mein Tag“ ohne Anmeldung.
+- Einen Kunden öffnen und zur Fußzeile scrollen. Die Zeile „Ladezeit Kundenakte: …“ abschreiben.
+- Das für drei weitere Kunden wiederholen und alle Zeilen melden.
+- Am nächsten Morgen die App öffnen. Erwartet wird die Anmeldeseite (Sitzung endete um 2 Uhr).
+
 ## r49: Schnellere Kundenakte prüfen
 
 Keine Script Properties von Hand und keine Bereitstellungseinstellungen.

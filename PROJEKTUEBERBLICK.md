@@ -1,5 +1,28 @@
 # Projektüberblick – Sales Markatus
 
+### 11.12.2026 – r50: Angemeldet bleiben, schnellere Anmeldeprüfung und Übertragung
+
+**Live-Messung r49 (vom Nutzer gemeldet, 11.12.2026):** „gefühlt geht alles ein bisschen schneller“. Fußzeilenwerte:
+- Kundenliste 3,0 s (Anmeldeprüfung 1,1 s · Daten 0,1 s · Google-Übertragung 1,8 s · 1 Lesezugriff)
+- Kundenakte 4,0 s (0,5 · 0,1 · 3,5 · 5 Lesezugriffe)
+- Kundenakte 4,0 s (1,3 · 0,1 · 2,6 · 5)
+- Kundenakte 4,2 s (0,4 · 0,3 · 3,5 · 14)
+
+Bewertung: Der Datenteil ist mit 0,1–0,3 s erledigt. Den größten Teil verursacht die Strecke zwischen Browser und Google Apps Script (Skriptstart, Übertragung), danach die Anmeldeprüfung.
+
+Nutzerwunsch (11.12.2026): Nach F5 muss man sich jedes Mal neu anmelden. Das darf nicht sein. Wer sich angemeldet hat, soll den ganzen Tag angemeldet bleiben. Nachts beim HQ-Sync dürfen alle abgemeldet werden.
+
+Umsetzung r50:
+- Sitzung gilt bis zur nächsten Nacht um 2 Uhr (Europe/Berlin), mindestens eine Stunde. Vorher galt sie 8 Stunden ab Anmeldung. Der Browser merkt sich Sitzungsschlüssel, Rechtestand und Ablaufzeit (localStorage) und meldet sich nach F5 selbst wieder an. „Abmelden“ und jede beendete Sitzung löschen den Eintrag. Ein Einladungslink nutzt nie eine gespeicherte Sitzung. Hinweis: Auf gemeinsam genutzten Rechnern am Ende „Abmelden“ klicken.
+- Anmeldeprüfung: Nach einer vollständigen Prüfung merkt sich der Server 10 Minuten lang, dass Google das Konto bestätigt hat (nur Kennung, E-Mail und ein Fingerabdruck des Google-Tokens, im serverseitigen Zwischenspeicher). In dieser Zeit werden Sitzung und Rechte gleichzeitig in einer Runde gelesen. Gesperrter Nutzer, geänderte Rechte, Abmelden und gesperrte Sitzungen wirken weiterhin sofort. Nur eine Sperre direkt im Google-/Firebase-Konto greift bis zu 10 Minuten später.
+- Übertragung: Der Server antwortet mit einem JSON-Text statt einem großen Objekt.
+- Fußzeile zusätzlich mit „Serverstart“ (Teil des Skriptstarts, soweit messbar) und Antwortgröße.
+- Kennung `2026-12-11-r50`. Keine Script Properties von Hand, keine Bereitstellungseinstellungen.
+
+**Lokal geprüft:** Anmeldetests (schnelle Prüfung ohne Google-Aufruf, Sperre, Rechteänderung, Abmelden, geändertes Token, Sitzungsende 2 Uhr Winter/Sommer, Anmeldung kurz vor 2 Uhr), Browsertest (Sitzung gespeichert, zweimal F5 ohne Anmeldung, Abmelden löscht den Eintrag, Ablauf im Browser). Gesamter Testlauf `npm test` bestanden.
+
+Offen: Live-Messung r50. Falls die Google-Strecke danach weiter den Großteil ausmacht, sind die nächsten Hebel: Vorladen der Kundenakte beim Überfahren mit der Maus und ein kleineres Serverskript.
+
 ### 11.12.2026 – r49: Kunden und Kundenakten schneller öffnen
 
 Nutzermeldung (11.12.2026): Klick auf „Kunden“ dauert etwa 4–6 Sekunden, jeder Klick auf einen Kunden nochmals 4–6 Sekunden. Zügiges Arbeiten ist so kaum möglich. Gefragt war ein Knopf, der alle Kunden auf einmal in den Zwischenspeicher lädt.

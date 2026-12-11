@@ -24,7 +24,7 @@
   root.addEventListener('submit',salesCheckSessionAction,true);
   function salesForgetLogin(text='',reauthenticate=false){
     salesReauthentication=reauthenticate;
-    salesLoginSession=null;salesLoginPending?.popup?.close();salesLoginPending=null;
+    salesLoginSession=null;salesStoreSession(null);salesLoginPending?.popup?.close();salesLoginPending=null;
     state=null;detail=null;preview=null;audit=null;businessEditor=null;ownReviews=[];reminderDialog=null;customerFormDrafts.clear();customerNewIndustries.clear();customerBranchDialog=null;contactDialog=null;formDraft=null;salesUserRows=[];salesUserCursor=null;salesInvitationLink='';
     projectResults=null;companyResults=null;unassignedData=null;storageInventory=null;projectChoices={};projectSearchTerm='';projectSearchError='';selected=null;selectedEditionId='';search='';message='';
     customerListObserver?.disconnect();customerListObserver=null;
@@ -55,7 +55,7 @@
       const result=await salesDirectRpc('finishSalesLogin',{attempt:pending.attempt,verifier:pending.verifier,state:pending.state,idToken:event.data.idToken,refreshToken:event.data.refreshToken,invitation:SALES_LOGIN_CONFIG.invitation||'',release:APP_RELEASE});
       if(salesLoginPending!==pending)return;
       if(result.reloadRequired){pending.popup.close();salesLoginPending=null;salesNewRelease=result.release;render();return;}
-      salesLoginSession={id:result.session,revision:result.user.revision,expiresAt:result.expiresAt};salesReauthentication=false;pending.popup.postMessage({type:'sales-login-complete',state:pending.state},salesLoginOrigin());salesLoginPending=null;
+      salesLoginSession={id:result.session,revision:result.user.revision,expiresAt:result.expiresAt};salesStoreSession(salesLoginSession);salesReauthentication=false;pending.popup.postMessage({type:'sales-login-complete',state:pending.state},salesLoginOrigin());salesLoginPending=null;
       SALES_LOGIN_CONFIG.invitation='';try{google.script.history?.replace({}, {}, '');}catch{} // Remove the consumed invitation from this tab's URL.
       if(!salesUsesLogin()){salesSetupBound=true;message='Administratorkonto bestätigt. Die Benutzeranmeldung kann jetzt aktiviert werden.';render();return;}
       error='';await act(async()=>{state=await rpc('getSalesLeanState');loadedViews.add('home');});
@@ -63,19 +63,38 @@
   });
   // r49: load time of the last customer file or view, shown in the technical footer (right "Technische Hinweise").
   let salesLastTiming=null;
-  function salesNoteTiming(target,args,totalMs,timing){
+  function salesNoteTiming(target,args,totalMs,timing,bytes=null){
     const label=target==='getSalesLeanCompany'?'Kundenakte':target==='getSalesLeanView'?({customers:'Kundenliste',home:'Mein Tag',magazine:'Magazinverkauf',contacts:'Ansprechpartner',invoices:'Buchungshistorie'})[args?.[0]]||'Ansicht':null;
-    if(!label||!timing)return;salesLastTiming={label,totalMs,...timing};
+    if(!label||!timing)return;salesLastTiming={label,totalMs,bytes,...timing};
   }
   function salesTimingText(){
     const t=salesLastTiming;if(!t)return '';const s=ms=>(Math.max(0,ms)/1000).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})+' s';
-    return 'Ladezeit '+t.label+': '+s(t.totalMs)+' (Anmeldeprüfung '+s(t.authMs)+' · Daten '+s(t.dataMs)+' · Google-Übertragung '+s(t.totalMs-t.authMs-t.dataMs)+(t.reads!==null&&t.reads!==undefined?' · '+t.reads+' Firebase-Lesezugriffe':'')+')';
+    const boot=Number.isFinite(t.bootMs)?t.bootMs:0;
+    return 'Ladezeit '+t.label+': '+s(t.totalMs)+' (Anmeldeprüfung '+s(t.authMs)+' · Daten '+s(t.dataMs)+(Number.isFinite(t.bootMs)?' · Serverstart '+s(t.bootMs):'')+' · Google-Übertragung '+s(t.totalMs-boot-t.authMs-t.dataMs)+(t.reads!==null&&t.reads!==undefined?' · '+t.reads+' Firebase-Lesezugriffe':'')+(Number.isFinite(t.bytes)?' · Antwort '+Math.max(1,Math.round(t.bytes/1024))+' KB':'')+')';
+  }
+  // r50: the sign-in survives reloading (F5) until the session ends at night. Only the session key, its rights
+  // revision and end time are kept in this browser; "Abmelden" and every ended session remove them again.
+  const SALES_SESSION_STORE='sales-login-session-v1';
+  function salesStoreSession(session){try{if(session)localStorage.setItem(SALES_SESSION_STORE,JSON.stringify({id:session.id,revision:session.revision,expiresAt:session.expiresAt}));else localStorage.removeItem(SALES_SESSION_STORE);}catch(_){}}
+  function salesStoredSession(){
+    try{const s=JSON.parse(localStorage.getItem(SALES_SESSION_STORE)||'null');if(s&&typeof s.id==='string'&&/^[-\w]{32,128}$/.test(s.id)&&Number.isFinite(s.revision)&&Number.isFinite(s.expiresAt)&&s.expiresAt>Date.now())return s;localStorage.removeItem(SALES_SESSION_STORE);}catch(_){}
+    return null;
+  }
+  function salesResumeLogin(){
+    if(!salesUsesLogin()||SALES_LOGIN_CONFIG.invitation||salesLoginSession)return false;
+    const stored=salesStoredSession();if(!stored)return false;
+    salesLoginSession=stored;act(async()=>{state=await rpc('getSalesLeanState');loadedViews.add('home');});return true;
   }
   async function salesRpcWithLogin(target,args){
     const session=salesLoginSession;if(!session)throw salesHandledAuthError();
     if(target!=='logoutSalesUser'&&session.expiresAt<=Date.now())throw salesRequireLogin(session,'Deine Sitzung ist beendet. Bitte melde dich erneut an.');
     let response;const started=Date.now();
-    try{response=await salesDirectRpc('salesAuthenticatedRpc',session.id,target,args);salesNoteTiming(target,args,Date.now()-started,response?.timing);}
+    try{
+      response=await salesDirectRpc('salesAuthenticatedRpc',session.id,target,args);
+      // r50: the server answers with one JSON text (faster transfer than a large object).
+      const bytes=typeof response==='string'?response.length:null;if(typeof response==='string')response=JSON.parse(response);
+      salesNoteTiming(target,args,Date.now()-started,response?.timing,bytes);
+    }
     catch(e){
       if(session!==salesLoginSession)throw salesHandledAuthError();
       if(/^AUTH_REQUIRED:/.test(e.message))throw salesRequireLogin(session,'Deine Sitzung ist beendet. Bitte melde dich erneut an.',target!=='logoutSalesUser');

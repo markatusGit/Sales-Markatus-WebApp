@@ -84,10 +84,31 @@ function salesAuthPrincipal_(identity,record=salesAuthRead_('users',identity.uid
 // above the limit, rejected without any Firestore read. Recently verified sessions are never blocked by it.
 const SALES_AUTH_UNKNOWN_LIMIT=40;
 function salesAuthCacheCount_(key){const cache=salesCache_();try{return Number(cache?.get(key)||0)||0;}catch(_){return 0;}}
+function salesAuthCacheJson_(key){const cache=salesCache_();try{const raw=cache?.get(key);return raw?JSON.parse(raw):null;}catch(_){return null;}}
+// r50: a session lasts the working day and ends at the next night run (2 a.m. Europe/Berlin), at least one hour.
+const SALES_AUTH_SESSION_END_HOUR=2;
+function salesAuthSessionEnd_(now=Date.now()){
+  let offset=0;try{const z=Utilities.formatDate(new Date(now),'Europe/Berlin','Z'),m=/^([+-])(\d\d)(\d\d)$/.exec(z);if(m)offset=(m[1]==='-'?-1:1)*(Number(m[2])*60+Number(m[3]))*60000;}catch(_){offset=3600000;}
+  const local=new Date(now+offset);let end=Date.UTC(local.getUTCFullYear(),local.getUTCMonth(),local.getUTCDate(),SALES_AUTH_SESSION_END_HOUR)-offset;
+  while(end<now+3600000)end+=86400000;return end;
+}
 function salesAuthCachePut_(key,value,seconds){const cache=salesCache_();try{cache?.put(key,String(value),seconds);}catch(_){}}
 function salesAuthVerify_(session){
   const id=salesAuthHash_(salesAuthKey_(session)),minute=Math.floor(Date.now()/60000),unknownKey='sales-auth-unknown-'+minute,knownKey='sales-auth-known-'+id;
   if(!salesAuthCacheCount_(knownKey)&&salesAuthCacheCount_(unknownKey)>=SALES_AUTH_UNKNOWN_LIMIT)throw Error('AUTH_REQUIRED: Viele ungültige Anfragen. Bitte in einer Minute erneut anmelden.');
+  // r50: if Google confirmed this session's account in the last 10 minutes, the session and rights documents are
+  // read together in one round trip and only the repeated Google account check is skipped. App-side locks (user
+  // locked, rights changed, logout, sessions locked) still take effect on the very next click.
+  const okKey='sales-auth-ok-'+id,ok=salesAuthCacheJson_(okKey);
+  if(ok?.uid){
+    const requests=[salesAuthReadRequest_('sessions',id),salesAuthReadRequest_('users',ok.uid)];
+    const replies=typeof UrlFetchApp.fetchAll==='function'?UrlFetchApp.fetchAll(requests):requests.map(r=>UrlFetchApp.fetch(r.url,salesAuthFetchOptions_(r)));
+    const fresh=salesAuthReadParse_('sessions',id,replies[0]);
+    if(fresh&&!fresh.disabled&&fresh.expiresAt>Date.now()&&fresh.uid===ok.uid&&fresh.email===ok.email&&typeof fresh.idToken==='string'&&salesAuthHash_(fresh.idToken)===ok.token&&fresh.tokenExpiresAt>=Date.now()+60000){
+      const user=salesAuthPrincipal_({uid:fresh.uid,email:fresh.email},salesAuthReadParse_('users',fresh.uid,replies[1]));
+      if(user.record.sessionEpoch!==fresh.sessionEpoch)throw Error('AUTH_REQUIRED: Sitzung wurde gesperrt.');return user;
+    }
+  }
   let entry=salesAuthRead_('sessions',id);
   if(!entry||entry.expiresAt<=Date.now()||entry.disabled){salesAuthCachePut_(unknownKey,salesAuthCacheCount_(unknownKey)+1,120);throw Error('AUTH_REQUIRED: Sitzung beendet. Bitte erneut anmelden.');}
   salesAuthCachePut_(knownKey,1,600);
@@ -106,7 +127,8 @@ function salesAuthVerify_(session){
   const requests=[salesAuthIdentityRequest_(entry.idToken),salesAuthReadRequest_('users',entry.uid)];
   const replies=typeof UrlFetchApp.fetchAll==='function'?UrlFetchApp.fetchAll(requests):requests.map(r=>UrlFetchApp.fetch(r.url,salesAuthFetchOptions_(r)));
   const identity=salesAuthIdentityParse_(entry.idToken,replies[0]);if(identity.uid!==entry.uid||identity.email!==entry.email)throw Error('AUTH_REQUIRED: Konto wurde geändert.');
-  const user=salesAuthPrincipal_(identity,salesAuthReadParse_('users',entry.uid,replies[1]));if(user.record.sessionEpoch!==entry.sessionEpoch)throw Error('AUTH_REQUIRED: Sitzung wurde gesperrt.');return user;
+  const user=salesAuthPrincipal_(identity,salesAuthReadParse_('users',entry.uid,replies[1]));if(user.record.sessionEpoch!==entry.sessionEpoch)throw Error('AUTH_REQUIRED: Sitzung wurde gesperrt.');
+  salesAuthCachePut_(okKey,JSON.stringify({uid:entry.uid,email:entry.email,token:salesAuthHash_(entry.idToken)}),600);return user;
 }
 function getSalesLoginConfig(){return {enabled:salesAuthEnabled_(),release:SALES_RELEASE,appUrl:SALES_AUTH_APP_URL,...(salesAuthEnabled_()?{origin:salesAuthConfig_().origin}:{})};}
 function beginSalesLogin(input){
@@ -153,7 +175,7 @@ function finishSalesLogin(input){
   let record=salesAuthRead_('users',identity.uid);
   // A previously activated account signs in with its current ACL, not its old invitation.
   if(!record&&input.invitation){salesAuthActivate_(input.invitation,identity);record=salesAuthRead_('users',identity.uid);}
-  const user=salesAuthPrincipal_(identity,record),session=salesAuthRandom_(),expiresAt=Date.now()+8*3600000;
+  const user=salesAuthPrincipal_(identity,record),session=salesAuthRandom_(),expiresAt=salesAuthSessionEnd_();
   salesAuthCommit_([{kind:'attempts',id:hash,prior:attempt,value:{used:true,expiresAt:attempt.expiresAt}},{kind:'sessions',id:salesAuthHash_(session),create:true,value:{uid:identity.uid,email:identity.email,idToken:input.idToken,refreshToken:input.refreshToken,tokenExpiresAt:identity.tokenExpiresAt,expiresAt,sessionEpoch:user.record.sessionEpoch}}],[user.record]);try{salesAuthCleanup_();}catch(_){}return {session,expiresAt,user:salesAuthPublicUser_(user)};
 }
 function salesAuthPublicUser_(user){return {uid:user.uid,email:user.email,admin:user.admin,permissions:user.permissions,revision:user.revision};}
@@ -166,7 +188,9 @@ function salesAuthenticatedRpc(session,method,args){
   if(!salesAuthEnabled_()||salesAuthRequest_)throw Error('AUTH_REQUIRED: Anmeldung erforderlich.');
   // r49: server timing of this request (sign-in check, data part, Firebase reads) for the technical footer.
   const started=Date.now(),user=salesAuthVerify_(session),verified=Date.now(),reads=typeof salesReadsCounted_==='number'?salesReadsCounted_:0;salesAuthRequest_={user,session,method,args};
-  try{const result=salesAuthFilter_(salesAuthDispatch_(method,args),user,method);return {result,identity:salesAuthPublicUser_(user),timing:{authMs:verified-started,dataMs:Date.now()-verified,reads:typeof salesReadsCounted_==='number'?salesReadsCounted_-reads:null}};}finally{salesAuthRequest_=null;}
+  // r50: the answer travels as one JSON text. google.script.run converts large objects slowly; a text is passed through.
+  try{const result=salesAuthFilter_(salesAuthDispatch_(method,args),user,method);
+    return JSON.stringify({result,identity:salesAuthPublicUser_(user),timing:{bootMs:typeof SALES_SCRIPT_LOADED_AT==='number'?Math.max(0,started-SALES_SCRIPT_LOADED_AT):null,authMs:verified-started,dataMs:Date.now()-verified,reads:typeof salesReadsCounted_==='number'?salesReadsCounted_-reads:null}});}finally{salesAuthRequest_=null;}
 }
 function salesAuthRequire_(key){const user=salesAuthRequest_?.user;if(!user||!user.admin&&!user.permissions[key])throw Error('AUTH_DENIED: Diese Aktion ist nicht freigegeben.');return user;}
 function salesAuthOwner_(){const user=salesAuthRequest_?.user;if(!user?.admin)throw Error('AUTH_DENIED: Benutzerverwaltung nur für den Administrator.');return user;}
