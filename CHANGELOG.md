@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## [v0.49.0]
+
+- Kundenakte schneller: Die fünf Firebase-Dokumente einer Kundenakte kommen in einer Sammelanfrage statt in fünf Anfragen nacheinander. Gleich viele Lesezugriffe (5). Große, aufgeteilte Akten laden ihre Teile ebenfalls gesammelt, ebenso die App-Historienaufträge eines Kunden.
+- Anmeldeprüfung je Klick schneller: Kontoprüfung bei Google und Rechte-Dokument werden gleichzeitig angefragt. Beide werden weiter vollständig geprüft.
+- „Kunden“ öffnet ohne Wartezeit: Die Namensliste (ein Lesezugriff) wird nach dem Start einmal im Hintergrund geladen, nur mit dem Recht „Kunden ansehen“. Die angezeigte Seite ändert sich dadurch nicht.
+- Messung: Mit dem Recht „Technische Hinweise anzeigen“ steht in der Fußzeile die Ladezeit der letzten Kundenakte bzw. Ansicht, aufgeteilt in Anmeldeprüfung, Daten, Google-Übertragung und Firebase-Lesezugriffe.
+- Kennung `2026-12-11-r49`. Keine Script Properties von Hand, keine Bereitstellungseinstellungen.
+
 ## [v0.48.0]
 
 - Magazinausgaben kommen automatisch aus HQ: Projektvorlage „Medienhaus“ und Name „NAME Ausgabe #N“, pro Magazin ab der ersten von Hand importierten Ausgabe. Rechnungen und Planumsätze werden mit verknüpft.

@@ -130,7 +130,7 @@ body.sales-customer-open{padding:0;height:100dvh;overflow:hidden}
 <style>
 body{margin:0;background:#111315;color:#f4f2ed;font-family:Arial,sans-serif}#magazin-vertrieb{max-width:1500px;margin:auto;min-height:100vh;border-radius:0}button{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}#magazin-vertrieb[aria-busy="true"] button:disabled{cursor:wait}.m-history-content{white-space:pre-wrap;overflow-wrap:anywhere}.m-history-content p{margin:0 0 .65em}.m-history-content p:last-child{margin-bottom:0}.m-history-content table{border-collapse:collapse;max-width:100%;display:block;overflow:auto}.m-history-content td,.m-history-content th{padding:6px;border:1px solid var(--m-line)}.m-history-content blockquote{border-left:3px solid var(--m-line);margin:10px 0;padding-left:12px}.m-nav button{min-height:42px}.m-data-table{display:block;overflow-x:auto}.m-data-table td{min-width:100px}.m-detail{white-space:pre-wrap;overflow-wrap:anywhere}.m-status{padding:12px 20px;border-bottom:1px solid var(--m-line)}.m-error{color:var(--m-warn)}.m-test-actions{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.m-value{overflow-wrap:anywhere}.m-jobs pre{max-height:300px;overflow:auto;white-space:pre-wrap}.m-check input{width:auto}.m-login{padding:40px}a{color:inherit}.m-form select{min-height:43px}#magazin-vertrieb input{background:var(--m-surface);color:var(--m-text);border:1px solid var(--m-line);border-radius:6px;padding:11px 12px;width:100%;min-width:0}#magazin-vertrieb .m-dl{grid-template-columns:minmax(110px,160px) minmax(0,1fr)}#magazin-vertrieb .m-dl dt{overflow-wrap:anywhere}@media(max-width:500px){#magazin-vertrieb .m-dl{grid-template-columns:1fr;gap:4px}#magazin-vertrieb .m-dl dd{margin-bottom:12px}}
 input[type="checkbox"]{width:auto!important}.m-project-current{display:flex;align-items:center;gap:8px;grid-column:1/-1}details>summary{cursor:pointer;line-height:1.5;padding:8px 0}details[open]>summary{margin-bottom:8px}.m-plan{margin:12px 0;padding:12px;border:1px solid var(--m-line);border-radius:8px}.m-row h3,.m-plan,.m-row details{overflow-wrap:anywhere}.m-plan ul{padding-left:20px}.m-plan li{margin:6px 0}
-</style></head><body><div id="magazin-vertrieb" data-theme="dark"><div class="m-login"><h1>Sales Markatus</h1><p>App startet · Oberfläche 2026-12-01-r48</p><p>Falls diese Anzeige stehen bleibt, bitte diesen Text einschließlich Versionskennung melden.</p></div></div>
+</style></head><body><div id="magazin-vertrieb" data-theme="dark"><div class="m-login"><h1>Sales Markatus</h1><p>App startet · Oberfläche 2026-12-11-r49</p><p>Falls diese Anzeige stehen bleibt, bitte diesen Text einschließlich Versionskennung melden.</p></div></div>
 <script>
 // This small, independent guard remains usable when the main application script fails to start.
 window.__salesStarted=false;
@@ -141,7 +141,7 @@ window.__salesStarted=false;
     var root=document.getElementById('magazin-vertrieb');
     if(!root)return;
     reported=true;
-    root.innerHTML='<div class="m-login"><h1>App-Start fehlgeschlagen</h1><p>Bitte die folgende technische Meldung einschließlich Versionskennung mitteilen.</p><pre class="m-detail"></pre><p>Oberfläche 2026-12-01-r48</p></div>';
+    root.innerHTML='<div class="m-login"><h1>App-Start fehlgeschlagen</h1><p>Bitte die folgende technische Meldung einschließlich Versionskennung mitteilen.</p><pre class="m-detail"></pre><p>Oberfläche 2026-12-11-r49</p></div>';
     root.querySelector('pre').textContent=message;
   }
   window.addEventListener('error',function(event){
@@ -155,8 +155,8 @@ window.__salesStarted=false;
 (() => {
   'use strict';
   const root=document.getElementById('magazin-vertrieb');
-  const APP_RELEASE='2026-12-01-r48';
-  const UI_BUILD='2026-12-01-r48';
+  const APP_RELEASE='2026-12-11-r49';
+  const UI_BUILD='2026-12-11-r49';
   // Keep protocol slashes separate: HtmlService can misread them as a comment after template literals.
   function normalizeHomepageInput(value){const trimmed=value.trim();return !trimmed||/^https?:[/][/]/i.test(trimmed)?trimmed:['https:','',trimmed].join('/');}
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -304,9 +304,10 @@ window.__salesStarted=false;
     Promise.resolve().then(salesHistoryAfterRender);
     if(salesUsesLogin()&&salesNewRelease){root.innerHTML=salesUpdatePage(salesNewRelease);return;}
     if(salesUsesLogin()&&!salesLoginSession){root.innerHTML=salesLoginPage();return;}
+    if(state&&!busy&&state.release===APP_RELEASE&&typeof salesPreloadCustomers==='function'&&typeof setTimeout==='function')setTimeout(salesPreloadCustomers,800);
     customerBeforeRender();communicationBeforeRender();root.dataset.theme=theme;if(state&&state.release!==APP_RELEASE){root.innerHTML=salesUsesLogin()?salesUpdatePage(state.release):`<div class="m-login"><h1>Dateien haben unterschiedliche Stände</h1><p>Bitte SalesBackend.gs und Sales.html vollständig ersetzen und eine neue Version der bestehenden Web-App bereitstellen.</p><p>Oberfläche: ${esc(UI_BUILD)} · Server: ${esc(state.release||'alter Stand')}</p></div>`;return;}if(!state){root.innerHTML=`<div class="m-login"><h1>Sales Markatus</h1><p>${esc(error||'Lade Firebase-Daten …')}</p>${error?button('Erneut versuchen','reload'):''}</div>`;return;}
     const pages={home:v1Home,customers:v1Customers,company,business:businessPage,reviews:reviewListPage,magazine:v1Magazine,invoices:v1Invoices,import:v1Import,test,preview:previewPage,new:newCompany,change:changeForm,admin:v1Admin,contacts:v1Contacts,unassigned:v1Unassigned,reminders:reminderPage};
-    root.innerHTML=`<div class="m-top"><strong>MARKATUS · SALES ${tech('<small>Stand '+esc(UI_BUILD)+'</small>')}</strong><div class="m-actions"><small>${esc(state.user.email)}</small>${salesUsesLogin()?button('Abmelden','auth-logout'):''}${button(theme==='dark'?'Helle Ansicht':'Dunkle Ansicht','theme')}</div></div><div class="m-status ${error?'m-error':''}" role="status" aria-live="polite"${!error&&!busy&&!salesStatusText(message)?' data-empty':''}>${esc(error||salesStatusText(message))} ${busy?'Bitte warten …':''}</div><div class="m-layout"><aside class="m-side"><div class="m-nav-title">Magazinvertrieb</div><nav class="m-nav">${nav.map(([id,label])=>`<button type="button" data-action="nav" data-id="${id}" aria-current="${view===id?'page':'false'}" ${busy?'disabled':''}>${label}</button>`).join('')}</nav>${tech('<div class="m-side-bottom"><p>Magazinvertrieb<br>Lesedaten aus HQ<br>Manueller Datenabgleich</p></div>')}</aside><main class="m-main">${(pages[view]||v1Home)()}</main></div>${tech(`<footer class="m-footer"><span>Apps Script · Firebase · HQ</span><span>${state.edition?.loadedAt?'HQ-Import '+esc(new Date(state.edition.loadedAt).toLocaleString('de-DE')):'Noch kein Ausgabeimport'}</span></footer>`)}${reminderDialogHtml()}`;
+    root.innerHTML=`<div class="m-top"><strong>MARKATUS · SALES ${tech('<small>Stand '+esc(UI_BUILD)+'</small>')}</strong><div class="m-actions"><small>${esc(state.user.email)}</small>${salesUsesLogin()?button('Abmelden','auth-logout'):''}${button(theme==='dark'?'Helle Ansicht':'Dunkle Ansicht','theme')}</div></div><div class="m-status ${error?'m-error':''}" role="status" aria-live="polite"${!error&&!busy&&!salesStatusText(message)?' data-empty':''}>${esc(error||salesStatusText(message))} ${busy?'Bitte warten …':''}</div><div class="m-layout"><aside class="m-side"><div class="m-nav-title">Magazinvertrieb</div><nav class="m-nav">${nav.map(([id,label])=>`<button type="button" data-action="nav" data-id="${id}" aria-current="${view===id?'page':'false'}" ${busy?'disabled':''}>${label}</button>`).join('')}</nav>${tech('<div class="m-side-bottom"><p>Magazinvertrieb<br>Lesedaten aus HQ<br>Manueller Datenabgleich</p></div>')}</aside><main class="m-main">${(pages[view]||v1Home)()}</main></div>${tech(`<footer class="m-footer"><span>Apps Script · Firebase · HQ</span>${typeof salesTimingText==='function'&&salesTimingText()?'<span data-load-timing>'+esc(salesTimingText())+'</span>':''}<span>${state.edition?.loadedAt?'HQ-Import '+esc(new Date(state.edition.loadedAt).toLocaleString('de-DE')):'Noch kein Ausgabeimport'}</span></footer>`)}${reminderDialogHtml()}`;
     communicationAfterRender();customerAfterRender();reminderAfterRender();salesUiPermissions();
   }
   async function act(fn,{reload=false,preserve=false}={}){if(busy)return;busy=true;root.setAttribute('aria-busy','true');error='';let result,authHandled=false;if(preserve){root.querySelectorAll('button').forEach(b=>b.disabled=true);}else render();try{result=await fn();if(result?.message)message=result.message;if(reload)state=await rpc('getSalesState');}catch(e){if(e.salesAuthHandled){authHandled=true;return;}error=e.message;if(preserve){busy=false;root.querySelectorAll('button').forEach(b=>b.disabled=false);const status=root.querySelector('.m-status');if(status){status.textContent=error;status.classList.add('m-error');}return;}}finally{if(!authHandled){busy=false;root.setAttribute('aria-busy','false');}}render();return result;}
@@ -552,10 +553,20 @@ if(typeof module!=='undefined'&&module.exports)module.exports={SALES_PERMISSION_
     for(const key of ['companies','directory','drafts','jobs','catalog','localCompanies','unassignedSummary','access','nightly'])if(patch[key]!==undefined)state[key]=patch[key];
     if(patch.editions){const id=selectedEditionId;state.editions=patch.editions;state.edition=patch.editions.find(e=>e.id===id)||patch.editions[0]||null;selectedEditionId=state.edition?.id||'';patch.editions.forEach(e=>{if(!e.summaryOnly)editionCache.set(e.id,e);});}
   }
+  // r49: the customer name list (one Firebase read) is fetched once in the background after the start,
+  // so "Kunden" opens without waiting. It only fills the view cache; the shown page is never changed by it.
+  let cacheGeneration=0,customerPreload=null,customerPreloadGeneration=-1;
+  function salesPreloadCustomers(){
+    if(!state||customerPreload||customerPreloadGeneration===cacheGeneration||loadedViews.has('customers'))return;
+    if(typeof salesCan==='function'&&!salesCan('customers.read'))return;
+    const generation=customerPreloadGeneration=cacheGeneration;
+    customerPreload=rpc('getSalesLeanView','customers',selectedEditionId).then(patch=>{if(generation===cacheGeneration&&!loadedViews.has('customers')){viewCache.set('customers',patch);loadedViews.add('customers');}},()=>{}).finally(()=>{customerPreload=null;});
+  }
   async function ensureView(name,force=false){
     if(name==='reviews'){ownReviews=await rpc('listSalesChangeReviews');return;}
     if(name==='reminders'){reminderSetRows(await rpc('listSalesReminders'));return;}
     if(name==='import'||name==='new')force=true;
+    if(name==='customers'&&customerPreload&&!force)await customerPreload;
     if(!force&&loadedViews.has(name)){mergeLean(viewCache.get(name));return;}
     if(['home','customers','magazine','contacts','invoices','admin','new','change','test','import'].includes(name)){const patch=await rpc('getSalesLeanView',name,selectedEditionId);viewCache.set(name,patch);mergeLean(patch);}
     loadedViews.add(name);
@@ -566,7 +577,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports={SALES_PERMISSION_
   function acceptSyncStatus(run){
     const before=state.syncRun;state.syncRun=run;
     if(run&&run.state!=='running'&&(before?.state==='running'||before?.id!==run.id||before?.revision!==run.revision)){
-      loadedViews.clear();viewCache.clear();companyCache.clear();editionCache.clear();
+      loadedViews.clear();viewCache.clear();companyCache.clear();editionCache.clear();cacheGeneration++;
     }
   }
   async function loadCompany(id,fresh=false){
@@ -1305,11 +1316,21 @@ if(typeof module!=='undefined'&&module.exports)module.exports={SALES_PERMISSION_
       error='';await act(async()=>{state=await rpc('getSalesLeanState');loadedViews.add('home');});
     }catch(e){pending.popup.close();if(salesLoginPending===pending){salesLoginPending=null;error=e.message;render();}}
   });
+  // r49: load time of the last customer file or view, shown in the technical footer (right "Technische Hinweise").
+  let salesLastTiming=null;
+  function salesNoteTiming(target,args,totalMs,timing){
+    const label=target==='getSalesLeanCompany'?'Kundenakte':target==='getSalesLeanView'?({customers:'Kundenliste',home:'Mein Tag',magazine:'Magazinverkauf',contacts:'Ansprechpartner',invoices:'Buchungshistorie'})[args?.[0]]||'Ansicht':null;
+    if(!label||!timing)return;salesLastTiming={label,totalMs,...timing};
+  }
+  function salesTimingText(){
+    const t=salesLastTiming;if(!t)return '';const s=ms=>(Math.max(0,ms)/1000).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})+' s';
+    return 'Ladezeit '+t.label+': '+s(t.totalMs)+' (Anmeldeprüfung '+s(t.authMs)+' · Daten '+s(t.dataMs)+' · Google-Übertragung '+s(t.totalMs-t.authMs-t.dataMs)+(t.reads!==null&&t.reads!==undefined?' · '+t.reads+' Firebase-Lesezugriffe':'')+')';
+  }
   async function salesRpcWithLogin(target,args){
     const session=salesLoginSession;if(!session)throw salesHandledAuthError();
     if(target!=='logoutSalesUser'&&session.expiresAt<=Date.now())throw salesRequireLogin(session,'Deine Sitzung ist beendet. Bitte melde dich erneut an.');
-    let response;
-    try{response=await salesDirectRpc('salesAuthenticatedRpc',session.id,target,args);}
+    let response;const started=Date.now();
+    try{response=await salesDirectRpc('salesAuthenticatedRpc',session.id,target,args);salesNoteTiming(target,args,Date.now()-started,response?.timing);}
     catch(e){
       if(session!==salesLoginSession)throw salesHandledAuthError();
       if(/^AUTH_REQUIRED:/.test(e.message))throw salesRequireLogin(session,'Deine Sitzung ist beendet. Bitte melde dich erneut an.',target!=='logoutSalesUser');

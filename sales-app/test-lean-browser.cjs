@@ -8,9 +8,15 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
   await page.evaluate(()=>{window.auditTimers=[];const real=window.setInterval;window.setInterval=(fn,ms)=>{window.auditTimers.push({fn,ms});return real(fn,ms);};const chain=(ok,fail)=>new Proxy({},{get(_,name){if(name==='withSuccessHandler')return f=>chain(f,fail);if(name==='withFailureHandler')return f=>chain(ok,f);return (...args)=>window.fixtureRpc(name,args).then(ok,fail);}});window.google={script:{run:chain(()=>{},()=>{})}};});
   await page.setContent(fs.readFileSync(__dirname+'/../hq-benchmark/Sales.html','utf8'));await page.getByRole('heading',{name:'Mein Tag',exact:true}).waitFor();
   assert.deepEqual(calls.map(c=>c.name),['getSalesLeanState']);assert.deepEqual(await page.evaluate(()=>auditTimers.map(t=>t.ms)),[]);
+  // r49: exactly one background request for the customer name list after the start; Home stays as it is.
+  for(let i=0;i<50&&calls.length<2;i++)await page.waitForTimeout(100);
+  assert.deepEqual(calls.map(c=>[c.name,c.args[0]]),[['getSalesLeanState',undefined],['getSalesLeanView','customers']]);
+  await page.getByRole('heading',{name:'Mein Tag',exact:true}).waitFor();
   for(let i=0;i<24;i++)await page.evaluate(()=>Promise.all(auditTimers.map(t=>t.fn())));
-  assert.equal(calls.length,1,'No idle data polling or version checks on Home');
+  await page.waitForTimeout(1200);
+  assert.equal(calls.length,2,'No idle data polling or version checks on Home, customer list preloaded only once');
   await page.getByRole('button',{name:'Kunden',exact:true}).click();await page.getByLabel('Nach Namen suchen',{exact:true}).waitFor();
+  assert.equal(calls.length,2,'Kunden opens from the preloaded list without a request');
   const beforeSearch=calls.length;await page.getByLabel('Nach Namen suchen',{exact:true}).fill('Synthetic');assert.equal(calls.length,beforeSearch);
   await page.getByRole('button',{name:'Synthetic prospect',exact:true}).click();await page.getByRole('heading',{name:'Synthetic prospect',exact:true}).waitFor();
   assert.equal(calls.filter(c=>c.name==='getSalesLeanCompany').length,1);

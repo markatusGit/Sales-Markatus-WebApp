@@ -7,10 +7,20 @@
     for(const key of ['companies','directory','drafts','jobs','catalog','localCompanies','unassignedSummary','access','nightly'])if(patch[key]!==undefined)state[key]=patch[key];
     if(patch.editions){const id=selectedEditionId;state.editions=patch.editions;state.edition=patch.editions.find(e=>e.id===id)||patch.editions[0]||null;selectedEditionId=state.edition?.id||'';patch.editions.forEach(e=>{if(!e.summaryOnly)editionCache.set(e.id,e);});}
   }
+  // r49: the customer name list (one Firebase read) is fetched once in the background after the start,
+  // so "Kunden" opens without waiting. It only fills the view cache; the shown page is never changed by it.
+  let cacheGeneration=0,customerPreload=null,customerPreloadGeneration=-1;
+  function salesPreloadCustomers(){
+    if(!state||customerPreload||customerPreloadGeneration===cacheGeneration||loadedViews.has('customers'))return;
+    if(typeof salesCan==='function'&&!salesCan('customers.read'))return;
+    const generation=customerPreloadGeneration=cacheGeneration;
+    customerPreload=rpc('getSalesLeanView','customers',selectedEditionId).then(patch=>{if(generation===cacheGeneration&&!loadedViews.has('customers')){viewCache.set('customers',patch);loadedViews.add('customers');}},()=>{}).finally(()=>{customerPreload=null;});
+  }
   async function ensureView(name,force=false){
     if(name==='reviews'){ownReviews=await rpc('listSalesChangeReviews');return;}
     if(name==='reminders'){reminderSetRows(await rpc('listSalesReminders'));return;}
     if(name==='import'||name==='new')force=true;
+    if(name==='customers'&&customerPreload&&!force)await customerPreload;
     if(!force&&loadedViews.has(name)){mergeLean(viewCache.get(name));return;}
     if(['home','customers','magazine','contacts','invoices','admin','new','change','test','import'].includes(name)){const patch=await rpc('getSalesLeanView',name,selectedEditionId);viewCache.set(name,patch);mergeLean(patch);}
     loadedViews.add(name);
@@ -21,7 +31,7 @@
   function acceptSyncStatus(run){
     const before=state.syncRun;state.syncRun=run;
     if(run&&run.state!=='running'&&(before?.state==='running'||before?.id!==run.id||before?.revision!==run.revision)){
-      loadedViews.clear();viewCache.clear();companyCache.clear();editionCache.clear();
+      loadedViews.clear();viewCache.clear();companyCache.clear();editionCache.clear();cacheGeneration++;
     }
   }
   async function loadCompany(id,fresh=false){

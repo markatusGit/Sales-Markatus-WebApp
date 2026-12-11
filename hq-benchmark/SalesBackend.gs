@@ -1,6 +1,6 @@
 /** Sales pilot. All public RPCs authenticate. HQ write targets derive only from server-created jobs. */
 const SALES = Object.freeze({admin:'pp@markatus.de', edition:'coburger-70', projectNumber:'250334', projectName:'COBURGER Ausgabe #70', maxMs:210000});
-const SALES_RELEASE = '2026-12-01-r48';
+const SALES_RELEASE = '2026-12-11-r49';
 const SALES_COMPANY_CUSTOM_FIELDS=['Kundenklassifizierung','Kundenherkunft','Grund der Adressanlage','Erstelldatum'];
 const SALES_CUSTOMER_FORM_KEYS=['name','companyTypeId','industrialSector','newIndustry','subsystemId','responsibleUserId','homepage','description','street','houseNumber','zipCode','city','country','erstelldatum','Kundenherkunft','addressCreationReason'];
 const salesCompanyCustomKey_=name=>String(name||'').trim().toLowerCase();
@@ -1016,9 +1016,11 @@ function salesDecodeStored_(path,payload,c){
   const value=JSON.parse(payload);
   if(value?.storageFormat!=='sales-parts-v1')return value;
   if(!Number.isSafeInteger(value.parts)||value.parts<1||value.parts>2000||!value.generation)throw new Error('Ungültiger Firebase-Datensatz: '+path);
-  const parts=[];
+  const parts=[],names=Array.from({length:value.parts},(_,i)=>'sales_chunks/'+salesKey_(value.generation)+'-'+i);
+  // r49: several parts come in one request per 100 parts instead of one request each, one after another.
+  const batch=value.parts>1&&typeof salesBulkRest_==='function'?salesDecodePartsBatch_(names):null;
   for(let i=0;i<value.parts;i++){
-    const raw=pilotReadDocument_(c.project,'sales_chunks/'+salesKey_(value.generation)+'-'+i,c.token);
+    const raw=batch?batch.get(names[i]):pilotReadDocument_(c.project,names[i],c.token);
     if(!raw)throw new Error('Firebase-Teilpaket fehlt: '+path+' · Teil '+(i+1));
     const part=JSON.parse(raw.payload);
     if(part.source!==path||part.index!==i||typeof part.text!=='string')throw new Error('Firebase-Teilpaket passt nicht: '+path);
@@ -1026,6 +1028,14 @@ function salesDecodeStored_(path,payload,c){
   }
   const text=parts.join('');if(text.length!==value.length)throw new Error('Firebase-Datensatz unvollständig: '+path);
   return JSON.parse(text);
+}
+function salesDecodePartsBatch_(names){
+  const out=new Map();
+  for(let i=0;i<names.length;i+=100){
+    const batch=names.slice(i,i+100),reply=salesBulkRest_('batchGet',{documents:batch.map(salesBulkName_)});
+    if(!Array.isArray(reply))throw new Error('Firebase-Sammelantwort fehlt.');
+    for(const row of reply){const name=String(row.found?.name||'').split('/documents/')[1];if(name&&batch.includes(name))out.set(name,{payload:row.found.fields?.payload?.stringValue});}
+  }return out;
 }
 // Root documents written for a signed-in user go through a commit that verifies the user's ACL revision,
 // so a write started just before a rights change or lock-out is rejected. Worker writes keep the plain path.
@@ -2773,10 +2783,12 @@ function salesLeanOwnDraft_(id){
   const path='sales_meta/lean_testowners',old=salesRead_(path);if(old)return old.rows[String(id)]||null;
   return salesLock_(()=>{const again=salesRead_(path);if(again)return again.rows[String(id)]||null;const rows={};for(const d of salesList_('sales_drafts'))if(d.hqId&&!d.deletedAt)rows[String(d.hqId)]=d.id;salesWrite_(path,{rows});return rows[String(id)]||null;});
 }
-function salesLeanHistories_(id,rows){
-  const out=(rows||[]).map(h=>({...h,source:'hq'}));
-  for(const entry of salesLeanHistoryIndex_().filter(j=>j.companyId===String(id))){
-    const j=salesRead_('sales_jobs/'+salesKey_(entry.id));if(!j||j.kind!=='history'||j.state==='canceled'||String(j.hqId)!==String(id))continue;
+function salesLeanHistories_(id,rows,index){
+  const out=(rows||[]).map(h=>({...h,source:'hq'})),entries=(index||salesLeanHistoryIndex_()).filter(j=>j.companyId===String(id));
+  // r49: all app history jobs of this customer in one Firestore request instead of one request each.
+  const paths=entries.map(e=>'sales_jobs/'+salesKey_(e.id)),jobs=paths.length>1&&typeof salesBulkGet_==='function'?salesBulkGet_(paths):null;
+  for(const [i,entry] of entries.entries()){
+    const j=jobs?jobs[paths[i]]:salesRead_(paths[i]);if(!j||j.kind!=='history'||j.state==='canceled'||String(j.hqId)!==String(id))continue;
     const matches=out.filter(h=>j.historyId&&String(h.id)===String(j.historyId)||h.syncId&&h.syncId===j.history.syncId);
     if(matches.length)matches.forEach(h=>Object.assign(h,{jobId:j.id,syncState:j.state}));
     else out.push({...j.history,id:'local_'+j.id,jobId:j.id,source:'app',syncState:j.state==='synced'?'missing':j.state});
@@ -2800,10 +2812,16 @@ function salesLeanCompanyBase_(id){
     const visible=stored?salesBusinessView_({...stored,pendingChanges:[...(stored.pendingChanges||[]),...pending]}):stored,displayed=job?.state==='synced'&&stored?{...visible.company,id:local.id,localDraftId:draft.id,hqId:String(draft.hqId),syncState:job.state,pendingEditCount:pending.length}:local;
     return {...(visible||{}),...(draft.deletion?{deletion:draft.deletion}:{}),company:displayed,contacts:visible?.contacts?.length?visible.contacts:contacts,histories:draft.hqId?salesLeanHistories_(draft.hqId,stored?.histories):[],projects:stored?.projects||[],detailVersion:3,source:'firebase',patch:{draft,job:job?salesJobSummary_(job):null,localCompany:displayed}};
   }
-  id=String(salesId_(id));const own=salesLeanOwnDraft_(id);if(own)return salesLeanCompanyBase_('draft_'+own);if(!salesLeanKnown_(id))throw new Error('Firma gehört nicht zum bestätigten App-Bestand.');
-  const stored=salesRead_('sales_companies/'+id);
-  if(stored)return {...(typeof salesBusinessView_==='function'?salesBusinessView_(stored):stored),histories:salesLeanHistories_(id,stored.histories)};
-  const entry=salesRead_('sales_directory/'+id);return entry?.company?{company:entry.company,contacts:entry.contacts||[],histories:[],projects:[],detailMissing:true,...(entry.deletion?{deletion:entry.deletion}:{})}:null;
+  id=String(salesId_(id));
+  // r49: the five documents of a regular customer file come in ONE Firestore request (same documents, same
+  // number of reads as before, but no longer five round trips one after another). Missing indexes are built as before.
+  const pre=typeof salesBulkGet_==='function'?salesBulkGet_(['sales_meta/lean_testowners','sales_directory/'+id,'sales_companies/'+id,'sales_meta/lean_historyjobs','sales_communication/'+id]):null;
+  const owners=pre?.['sales_meta/lean_testowners'],own=owners?owners.rows?.[id]||null:salesLeanOwnDraft_(id);if(own)return salesLeanCompanyBase_('draft_'+own);
+  const entry=pre?pre['sales_directory/'+id]:salesRead_('sales_directory/'+id);
+  if(!(entry?.company&&String(entry.company.id)===id)&&!salesLeanKnown_(id))throw new Error('Firma gehört nicht zum bestätigten App-Bestand.');
+  const stored=pre?pre['sales_companies/'+id]:salesRead_('sales_companies/'+id),communication=pre?{_communication:{ref:id,data:pre['sales_communication/'+id]}}:{};
+  if(stored)return {...(typeof salesBusinessView_==='function'?salesBusinessView_(stored):stored),histories:salesLeanHistories_(id,stored.histories,pre?.['sales_meta/lean_historyjobs']?.rows),...communication};
+  return entry?.company?{company:entry.company,contacts:entry.contacts||[],histories:[],projects:[],detailMissing:true,...(entry.deletion?{deletion:entry.deletion}:{}),...communication}:null;
 }
 /** Open jobs plus each app company's own creation job (the views need its HQ contact ID), not every job ever saved. */
 function salesLeanJobs_(drafts){
@@ -4003,8 +4021,10 @@ function salesCommunicationView_(data,base){
 }
 function salesCommunicationMerge_(value){
   if(!value?.company)return value;
-  const ref=value.company.localDraftId?'draft_'+value.company.localDraftId:String(value.company.id);
-  return {...salesCommunicationView_(salesCommunicationData_(ref),value),communicationRef:ref};
+  // r49: a customer file may bring its communication document along (read in the same request).
+  const {_communication:pre,...base}=value,ref=base.company.localDraftId?'draft_'+base.company.localDraftId:String(base.company.id);
+  const data=pre&&pre.ref===ref?pre.data||{contacts:[],histories:[]}:salesCommunicationData_(ref);
+  return {...salesCommunicationView_(data,base),communicationRef:ref};
 }
 function salesCommunicationInput_(input,kind){
   if(!input||typeof input!=='object')throw new Error('Ungültige Eingabe.');
@@ -4543,8 +4563,11 @@ function salesAuthRandom_(){return salesAuthHash_(Utilities.getUuid()+Utilities.
 function salesAuthKey_(value){if(typeof value!=='string'||!/^[-\w]{32,128}$/.test(value))throw Error('AUTH_REQUIRED: Ungültige Anmeldung.');return value;}
 function salesAuthEmail_(value){value=String(value||'').trim().toLowerCase();if(value.length>254||!/^\S+@[^\s@]+\.[^\s@]+$/.test(value))throw Error('Bitte eine gültige E-Mail-Adresse eingeben.');return value;}
 function salesAuthDocument_(kind,id){if(!['users','sessions','attempts','invites','emails','audit'].includes(kind)||!/^[-\w]{1,128}$/.test(id))throw Error('Ungültiger Auth-Datenpfad.');return 'sales_auth'+kind+'/'+id;}
-function salesAuthRead_(kind,id){
-  const c=salesContext_(),path=salesAuthDocument_(kind,id),r=UrlFetchApp.fetch(pilotUrl_(c.project,path),{method:'get',headers:{Authorization:'Bearer '+c.token},muteHttpExceptions:true});
+function salesAuthReadRequest_(kind,id){const c=salesContext_();return {url:pilotUrl_(c.project,salesAuthDocument_(kind,id)),method:'get',headers:{Authorization:'Bearer '+c.token},muteHttpExceptions:true};}
+function salesAuthRead_(kind,id){const request=salesAuthReadRequest_(kind,id);return salesAuthReadParse_(kind,id,UrlFetchApp.fetch(request.url,salesAuthFetchOptions_(request)));}
+function salesAuthFetchOptions_(request){const {url,...options}=request;return options;}
+function salesAuthReadParse_(kind,id,r){
+  const path=salesAuthDocument_(kind,id);
   if(r.getResponseCode()===404)return null;if(r.getResponseCode()===429){const e=Error('Der Firebase-Datenspeicher hat sein Kontingent erreicht. Bitte später erneut versuchen. Erneutes Anmelden behebt dies nicht.');e.salesQuota=true;throw e;}if(r.getResponseCode()!==200)throw Error('AUTH_REQUIRED: Freigabe momentan nicht prüfbar.');
   const doc=JSON.parse(r.getContentText());return {...JSON.parse(doc.fields.payload.stringValue),_path:path,_updateTime:doc.updateTime};
 }
@@ -4585,9 +4608,15 @@ function salesAuthCommit_(entries,checks=[]){
   return response.getContentText()?JSON.parse(response.getContentText()):null;
 }
 function salesAuthIdentity_(idToken){
+  const request=salesAuthIdentityRequest_(idToken);return salesAuthIdentityParse_(idToken,UrlFetchApp.fetch(request.url,salesAuthFetchOptions_(request)));
+}
+function salesAuthIdentityRequest_(idToken){
   const cfg=salesAuthConfig_();if(typeof idToken!=='string'||idToken.length>10000)throw Error('AUTH_REQUIRED: Ungültige Anmeldung.');
+  return {url:'https://identitytoolkit.googleapis.com/v1/accounts:lookup?key='+cfg.apiKey,method:'post',contentType:'application/json',payload:JSON.stringify({idToken}),muteHttpExceptions:true};
+}
+function salesAuthIdentityParse_(idToken,r){
+  const cfg=salesAuthConfig_();
   // Never log the response: Firebase may include confidential account fields.
-  const r=UrlFetchApp.fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key='+cfg.apiKey,{method:'post',contentType:'application/json',payload:JSON.stringify({idToken}),muteHttpExceptions:true});
   if(r.getResponseCode()!==200)throw Error('AUTH_REQUIRED: Anmeldung ungültig oder abgelaufen.');
   const users=JSON.parse(r.getContentText()).users;if(!Array.isArray(users)||users.length!==1)throw Error('AUTH_REQUIRED: Konto nicht eindeutig.');
   const u=users[0];let claims;try{claims=JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(idToken.split('.')[1])).getDataAsString());}catch{throw Error('AUTH_REQUIRED: Anmeldung ungültig.');}
@@ -4620,8 +4649,13 @@ function salesAuthVerify_(session){
     try{salesAuthCommit_([{kind:'sessions',id,value:updated,prior:current}]);return updated;}
     catch(e){if(!salesAuthConflict_(e))throw e;const winner=salesAuthRead_('sessions',id);if(!winner||winner.disabled||winner.expiresAt<=Date.now()||!(winner.tokenExpiresAt>=Date.now()+60000))throw Error('AUTH_REQUIRED: Sitzung wurde gleichzeitig geändert. Bitte erneut anmelden.');return winner;}
   })();
-  const identity=salesAuthIdentity_(entry.idToken);if(identity.uid!==entry.uid||identity.email!==entry.email)throw Error('AUTH_REQUIRED: Konto wurde geändert.');
-  const user=salesAuthPrincipal_(identity);if(user.record.sessionEpoch!==entry.sessionEpoch)throw Error('AUTH_REQUIRED: Sitzung wurde gesperrt.');return user;
+  // r49: Google's account check and the user's rights document are requested at the same time instead of one
+  // after the other. Both are still checked in full; the rights document is the one of the session's account,
+  // and a session whose account differs is rejected before it is used.
+  const requests=[salesAuthIdentityRequest_(entry.idToken),salesAuthReadRequest_('users',entry.uid)];
+  const replies=typeof UrlFetchApp.fetchAll==='function'?UrlFetchApp.fetchAll(requests):requests.map(r=>UrlFetchApp.fetch(r.url,salesAuthFetchOptions_(r)));
+  const identity=salesAuthIdentityParse_(entry.idToken,replies[0]);if(identity.uid!==entry.uid||identity.email!==entry.email)throw Error('AUTH_REQUIRED: Konto wurde geändert.');
+  const user=salesAuthPrincipal_(identity,salesAuthReadParse_('users',entry.uid,replies[1]));if(user.record.sessionEpoch!==entry.sessionEpoch)throw Error('AUTH_REQUIRED: Sitzung wurde gesperrt.');return user;
 }
 function getSalesLoginConfig(){return {enabled:salesAuthEnabled_(),release:SALES_RELEASE,appUrl:SALES_AUTH_APP_URL,...(salesAuthEnabled_()?{origin:salesAuthConfig_().origin}:{})};}
 function beginSalesLogin(input){
@@ -4679,8 +4713,9 @@ function salesAuthActivate_(token,identity){
 }
 function salesAuthenticatedRpc(session,method,args){
   if(!salesAuthEnabled_()||salesAuthRequest_)throw Error('AUTH_REQUIRED: Anmeldung erforderlich.');
-  const user=salesAuthVerify_(session);salesAuthRequest_={user,session,method,args};
-  try{return {result:salesAuthFilter_(salesAuthDispatch_(method,args),user,method),identity:salesAuthPublicUser_(user)};}finally{salesAuthRequest_=null;}
+  // r49: server timing of this request (sign-in check, data part, Firebase reads) for the technical footer.
+  const started=Date.now(),user=salesAuthVerify_(session),verified=Date.now(),reads=typeof salesReadsCounted_==='number'?salesReadsCounted_:0;salesAuthRequest_={user,session,method,args};
+  try{const result=salesAuthFilter_(salesAuthDispatch_(method,args),user,method);return {result,identity:salesAuthPublicUser_(user),timing:{authMs:verified-started,dataMs:Date.now()-verified,reads:typeof salesReadsCounted_==='number'?salesReadsCounted_-reads:null}};}finally{salesAuthRequest_=null;}
 }
 function salesAuthRequire_(key){const user=salesAuthRequest_?.user;if(!user||!user.admin&&!user.permissions[key])throw Error('AUTH_DENIED: Diese Aktion ist nicht freigegeben.');return user;}
 function salesAuthOwner_(){const user=salesAuthRequest_?.user;if(!user?.admin)throw Error('AUTH_DENIED: Benutzerverwaltung nur für den Administrator.');return user;}

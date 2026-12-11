@@ -9,7 +9,7 @@ function useRealStorage(f){
  vm.runInContext(fs.readFileSync(__dirname+'/SalesStorage.gs','utf8'),f.ctx);
  const src=fs.readFileSync(__dirname+'/Sales.gs','utf8');vm.runInContext(src.slice(src.indexOf('function salesRead_('),src.indexOf('function salesList_(')),f.ctx);
  f.ctx.salesContext_=()=>({project:'synthetic',token:'synthetic'});
- f.ctx.pilotReadDocument_=(_project,path)=>raw[path]||null;
+ f.ctx.pilotReadDocument_=(_project,path)=>raw[path]||null;f.ctx.salesFixturePayload_=path=>raw[path]?.payload??null;
  f.ctx.pilotWriteDocument_=(_project,path,value)=>{assert.ok(Buffer.byteLength(value.payload)<750000,'oversized physical document');raw[path]={...value};};
  f.ctx.salesList_=col=>Object.keys(raw).filter(p=>p.startsWith(col+'/')).map(p=>f.ctx.salesRead_(p));
  return raw;

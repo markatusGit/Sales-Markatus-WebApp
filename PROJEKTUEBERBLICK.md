@@ -1,5 +1,26 @@
 # Projektüberblick – Sales Markatus
 
+### 11.12.2026 – r49: Kunden und Kundenakten schneller öffnen
+
+Nutzermeldung (11.12.2026): Klick auf „Kunden“ dauert etwa 4–6 Sekunden, jeder Klick auf einen Kunden nochmals 4–6 Sekunden. Zügiges Arbeiten ist so kaum möglich. Gefragt war ein Knopf, der alle Kunden auf einmal in den Zwischenspeicher lädt.
+
+Einschätzung (im Chat erklärt, vom Nutzer mit „Ja, messen und verbessern“ bestätigt): Alle rund 3.200 Kundenakten vorzuladen würde je Klick und Person geschätzt 10.000–25.000 Firebase-Lesezugriffe kosten (Tageskontingent 50.000), mehrere Minuten dauern und schnell veralten. Stattdessen wird die Wartezeit je Klick gesenkt. Der Alles-laden-Knopf ist zurückgestellt, nicht verworfen.
+
+Messung vorher (Prüfmodell `scripts/audit-firestore.cjs`, künstliche Daten): Je Klick auf einen Kunden liefen etwa 8 Netzwerkanfragen nacheinander: 3 für die Anmeldeprüfung (Sitzung, Google-Kontoprüfung, Rechte) und 5 Firebase-Anfragen für die Akte. Die Kundenliste brauchte 3 + 1. Eine Live-Zeitmessung gab es vorher nicht.
+
+Umsetzung r49:
+- Kundenakte: eine Firebase-Sammelanfrage statt 5 (gleiche 5 Lesezugriffe). Aufgeteilte große Akten und die App-Historienaufträge eines Kunden ebenfalls gesammelt.
+- Anmeldeprüfung: Google-Kontoprüfung und Rechte-Dokument gleichzeitig, also 2 statt 3 Runden. Die Prüfungen bleiben unverändert streng.
+- Kundenliste: wird nach dem Start einmal im Hintergrund vorgeladen (1 Lesezugriff, nur mit Recht „Kunden ansehen“). Der Klick auf „Kunden“ zeigt sie danach sofort. Abweichend vom ersten Vorschlag wird die Liste nicht dauerhaft im Browser gespeichert: So bleiben keine Kundennamen auf dem Rechner liegen, und es gibt keine veralteten Listen.
+- Ladezeit-Anzeige in der Fußzeile (nur mit Recht „Technische Hinweise anzeigen“): Gesamtzeit, Anmeldeprüfung, Daten, Google-Übertragung, Firebase-Lesezugriffe.
+- Kennung `2026-12-11-r49`. Keine Script Properties von Hand, keine Bereitstellungseinstellungen.
+
+Messung nachher (Prüfmodell): Kundenakte 5 Lesezugriffe in 1 Firebase-Anfrage (vorher 5 Anfragen); Anmeldeprüfung 2 statt 3 Runden; „Kunden“ nach dem Vorladen ohne Anfrage.
+
+Offen: Live-Messung nach der Veröffentlichung (Werte aus der Fußzeile). Erst danach ist bekannt, wie viel der Wartezeit Google selbst verursacht (Übertragung und Start des Skripts). Je nach Ergebnis mögliche nächste Schritte: gezieltes Vorladen zuletzt geöffneter Kunden, Verkleinern des Serverskripts.
+
+**Lokal geprüft:** Anmeldetest (Sammelabruf, gesperrter Nutzer, ungültiges Google-Token), Prüfmodell (Kundenakte 5 Lesezugriffe in 1 Anfrage), Browsertest (genau eine Hintergrundanfrage für die Kundenliste, „Kunden“ danach ohne Anfrage). Gesamter Testlauf `npm test` bestanden.
+
 ### 01.12.2026 – r48: Magazinausgaben automatisch aus HQ, Nachtlauf um 2 Uhr
 
 Umsetzung der Entscheidungen vom 01.12.2026 (Eintrag „Ausgaben-Automatik: Entscheidungen“ darunter).

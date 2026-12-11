@@ -61,11 +61,21 @@
       error='';await act(async()=>{state=await rpc('getSalesLeanState');loadedViews.add('home');});
     }catch(e){pending.popup.close();if(salesLoginPending===pending){salesLoginPending=null;error=e.message;render();}}
   });
+  // r49: load time of the last customer file or view, shown in the technical footer (right "Technische Hinweise").
+  let salesLastTiming=null;
+  function salesNoteTiming(target,args,totalMs,timing){
+    const label=target==='getSalesLeanCompany'?'Kundenakte':target==='getSalesLeanView'?({customers:'Kundenliste',home:'Mein Tag',magazine:'Magazinverkauf',contacts:'Ansprechpartner',invoices:'Buchungshistorie'})[args?.[0]]||'Ansicht':null;
+    if(!label||!timing)return;salesLastTiming={label,totalMs,...timing};
+  }
+  function salesTimingText(){
+    const t=salesLastTiming;if(!t)return '';const s=ms=>(Math.max(0,ms)/1000).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})+' s';
+    return 'Ladezeit '+t.label+': '+s(t.totalMs)+' (Anmeldeprüfung '+s(t.authMs)+' · Daten '+s(t.dataMs)+' · Google-Übertragung '+s(t.totalMs-t.authMs-t.dataMs)+(t.reads!==null&&t.reads!==undefined?' · '+t.reads+' Firebase-Lesezugriffe':'')+')';
+  }
   async function salesRpcWithLogin(target,args){
     const session=salesLoginSession;if(!session)throw salesHandledAuthError();
     if(target!=='logoutSalesUser'&&session.expiresAt<=Date.now())throw salesRequireLogin(session,'Deine Sitzung ist beendet. Bitte melde dich erneut an.');
-    let response;
-    try{response=await salesDirectRpc('salesAuthenticatedRpc',session.id,target,args);}
+    let response;const started=Date.now();
+    try{response=await salesDirectRpc('salesAuthenticatedRpc',session.id,target,args);salesNoteTiming(target,args,Date.now()-started,response?.timing);}
     catch(e){
       if(session!==salesLoginSession)throw salesHandledAuthError();
       if(/^AUTH_REQUIRED:/.test(e.message))throw salesRequireLogin(session,'Deine Sitzung ist beendet. Bitte melde dich erneut an.',target!=='logoutSalesUser');

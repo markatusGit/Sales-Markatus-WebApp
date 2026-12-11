@@ -1,5 +1,18 @@
 # Geprüft nach Google veröffentlichen und nach GitHub sichern
 
+## r49: Schnellere Kundenakte prüfen
+
+Keine Script Properties von Hand und keine Bereitstellungseinstellungen.
+
+- Die App neu laden. Erwartet wird „2026-12-11-r49“. Bei anderer Kennung diese melden.
+- Etwa 2 Sekunden auf „Mein Tag“ warten.
+- „Kunden“ anklicken. Erwartet wird die Kundenliste ohne „Bitte warten …“.
+- Einen Kunden anklicken, den du seit dem Neuladen noch nicht geöffnet hast.
+- Nach unten zur Fußzeile scrollen. Erwartet wird „Ladezeit Kundenakte: … s (Anmeldeprüfung … · Daten … · Google-Übertragung … · 5 Firebase-Lesezugriffe)“. Die Zeile fehlt ohne das Häkchen „Technische Hinweise anzeigen“.
+- Die ganze Zeile abschreiben und melden.
+- Drei weitere Kunden öffnen und jeweils die Zeile melden.
+- Fehlt in einer Kundenakte etwas (Historie, Ansprechpartner oder Notizen), den Kunden nennen.
+
 ## r48: Magazinausgaben aus HQ und Nachtlauf prüfen
 
 Keine Script Properties von Hand und keine Bereitstellungseinstellungen.

@@ -14,8 +14,11 @@ function salesAuthRandom_(){return salesAuthHash_(Utilities.getUuid()+Utilities.
 function salesAuthKey_(value){if(typeof value!=='string'||!/^[-\w]{32,128}$/.test(value))throw Error('AUTH_REQUIRED: Ungültige Anmeldung.');return value;}
 function salesAuthEmail_(value){value=String(value||'').trim().toLowerCase();if(value.length>254||!/^\S+@[^\s@]+\.[^\s@]+$/.test(value))throw Error('Bitte eine gültige E-Mail-Adresse eingeben.');return value;}
 function salesAuthDocument_(kind,id){if(!['users','sessions','attempts','invites','emails','audit'].includes(kind)||!/^[-\w]{1,128}$/.test(id))throw Error('Ungültiger Auth-Datenpfad.');return 'sales_auth'+kind+'/'+id;}
-function salesAuthRead_(kind,id){
-  const c=salesContext_(),path=salesAuthDocument_(kind,id),r=UrlFetchApp.fetch(pilotUrl_(c.project,path),{method:'get',headers:{Authorization:'Bearer '+c.token},muteHttpExceptions:true});
+function salesAuthReadRequest_(kind,id){const c=salesContext_();return {url:pilotUrl_(c.project,salesAuthDocument_(kind,id)),method:'get',headers:{Authorization:'Bearer '+c.token},muteHttpExceptions:true};}
+function salesAuthRead_(kind,id){const request=salesAuthReadRequest_(kind,id);return salesAuthReadParse_(kind,id,UrlFetchApp.fetch(request.url,salesAuthFetchOptions_(request)));}
+function salesAuthFetchOptions_(request){const {url,...options}=request;return options;}
+function salesAuthReadParse_(kind,id,r){
+  const path=salesAuthDocument_(kind,id);
   if(r.getResponseCode()===404)return null;if(r.getResponseCode()===429){const e=Error('Der Firebase-Datenspeicher hat sein Kontingent erreicht. Bitte später erneut versuchen. Erneutes Anmelden behebt dies nicht.');e.salesQuota=true;throw e;}if(r.getResponseCode()!==200)throw Error('AUTH_REQUIRED: Freigabe momentan nicht prüfbar.');
   const doc=JSON.parse(r.getContentText());return {...JSON.parse(doc.fields.payload.stringValue),_path:path,_updateTime:doc.updateTime};
 }
@@ -56,9 +59,15 @@ function salesAuthCommit_(entries,checks=[]){
   return response.getContentText()?JSON.parse(response.getContentText()):null;
 }
 function salesAuthIdentity_(idToken){
+  const request=salesAuthIdentityRequest_(idToken);return salesAuthIdentityParse_(idToken,UrlFetchApp.fetch(request.url,salesAuthFetchOptions_(request)));
+}
+function salesAuthIdentityRequest_(idToken){
   const cfg=salesAuthConfig_();if(typeof idToken!=='string'||idToken.length>10000)throw Error('AUTH_REQUIRED: Ungültige Anmeldung.');
+  return {url:'https://identitytoolkit.googleapis.com/v1/accounts:lookup?key='+cfg.apiKey,method:'post',contentType:'application/json',payload:JSON.stringify({idToken}),muteHttpExceptions:true};
+}
+function salesAuthIdentityParse_(idToken,r){
+  const cfg=salesAuthConfig_();
   // Never log the response: Firebase may include confidential account fields.
-  const r=UrlFetchApp.fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key='+cfg.apiKey,{method:'post',contentType:'application/json',payload:JSON.stringify({idToken}),muteHttpExceptions:true});
   if(r.getResponseCode()!==200)throw Error('AUTH_REQUIRED: Anmeldung ungültig oder abgelaufen.');
   const users=JSON.parse(r.getContentText()).users;if(!Array.isArray(users)||users.length!==1)throw Error('AUTH_REQUIRED: Konto nicht eindeutig.');
   const u=users[0];let claims;try{claims=JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(idToken.split('.')[1])).getDataAsString());}catch{throw Error('AUTH_REQUIRED: Anmeldung ungültig.');}
@@ -91,8 +100,13 @@ function salesAuthVerify_(session){
     try{salesAuthCommit_([{kind:'sessions',id,value:updated,prior:current}]);return updated;}
     catch(e){if(!salesAuthConflict_(e))throw e;const winner=salesAuthRead_('sessions',id);if(!winner||winner.disabled||winner.expiresAt<=Date.now()||!(winner.tokenExpiresAt>=Date.now()+60000))throw Error('AUTH_REQUIRED: Sitzung wurde gleichzeitig geändert. Bitte erneut anmelden.');return winner;}
   })();
-  const identity=salesAuthIdentity_(entry.idToken);if(identity.uid!==entry.uid||identity.email!==entry.email)throw Error('AUTH_REQUIRED: Konto wurde geändert.');
-  const user=salesAuthPrincipal_(identity);if(user.record.sessionEpoch!==entry.sessionEpoch)throw Error('AUTH_REQUIRED: Sitzung wurde gesperrt.');return user;
+  // r49: Google's account check and the user's rights document are requested at the same time instead of one
+  // after the other. Both are still checked in full; the rights document is the one of the session's account,
+  // and a session whose account differs is rejected before it is used.
+  const requests=[salesAuthIdentityRequest_(entry.idToken),salesAuthReadRequest_('users',entry.uid)];
+  const replies=typeof UrlFetchApp.fetchAll==='function'?UrlFetchApp.fetchAll(requests):requests.map(r=>UrlFetchApp.fetch(r.url,salesAuthFetchOptions_(r)));
+  const identity=salesAuthIdentityParse_(entry.idToken,replies[0]);if(identity.uid!==entry.uid||identity.email!==entry.email)throw Error('AUTH_REQUIRED: Konto wurde geändert.');
+  const user=salesAuthPrincipal_(identity,salesAuthReadParse_('users',entry.uid,replies[1]));if(user.record.sessionEpoch!==entry.sessionEpoch)throw Error('AUTH_REQUIRED: Sitzung wurde gesperrt.');return user;
 }
 function getSalesLoginConfig(){return {enabled:salesAuthEnabled_(),release:SALES_RELEASE,appUrl:SALES_AUTH_APP_URL,...(salesAuthEnabled_()?{origin:salesAuthConfig_().origin}:{})};}
 function beginSalesLogin(input){
@@ -150,8 +164,9 @@ function salesAuthActivate_(token,identity){
 }
 function salesAuthenticatedRpc(session,method,args){
   if(!salesAuthEnabled_()||salesAuthRequest_)throw Error('AUTH_REQUIRED: Anmeldung erforderlich.');
-  const user=salesAuthVerify_(session);salesAuthRequest_={user,session,method,args};
-  try{return {result:salesAuthFilter_(salesAuthDispatch_(method,args),user,method),identity:salesAuthPublicUser_(user)};}finally{salesAuthRequest_=null;}
+  // r49: server timing of this request (sign-in check, data part, Firebase reads) for the technical footer.
+  const started=Date.now(),user=salesAuthVerify_(session),verified=Date.now(),reads=typeof salesReadsCounted_==='number'?salesReadsCounted_:0;salesAuthRequest_={user,session,method,args};
+  try{const result=salesAuthFilter_(salesAuthDispatch_(method,args),user,method);return {result,identity:salesAuthPublicUser_(user),timing:{authMs:verified-started,dataMs:Date.now()-verified,reads:typeof salesReadsCounted_==='number'?salesReadsCounted_-reads:null}};}finally{salesAuthRequest_=null;}
 }
 function salesAuthRequire_(key){const user=salesAuthRequest_?.user;if(!user||!user.admin&&!user.permissions[key])throw Error('AUTH_DENIED: Diese Aktion ist nicht freigegeben.');return user;}
 function salesAuthOwner_(){const user=salesAuthRequest_?.user;if(!user?.admin)throw Error('AUTH_DENIED: Benutzerverwaltung nur für den Administrator.');return user;}

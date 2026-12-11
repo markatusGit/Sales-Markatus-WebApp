@@ -31,8 +31,10 @@ function salesCommunicationView_(data,base){
 }
 function salesCommunicationMerge_(value){
   if(!value?.company)return value;
-  const ref=value.company.localDraftId?'draft_'+value.company.localDraftId:String(value.company.id);
-  return {...salesCommunicationView_(salesCommunicationData_(ref),value),communicationRef:ref};
+  // r49: a customer file may bring its communication document along (read in the same request).
+  const {_communication:pre,...base}=value,ref=base.company.localDraftId?'draft_'+base.company.localDraftId:String(base.company.id);
+  const data=pre&&pre.ref===ref?pre.data||{contacts:[],histories:[]}:salesCommunicationData_(ref);
+  return {...salesCommunicationView_(data,base),communicationRef:ref};
 }
 function salesCommunicationInput_(input,kind){
   if(!input||typeof input!=='object')throw new Error('Ungültige Eingabe.');

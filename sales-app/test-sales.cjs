@@ -11,7 +11,10 @@ function fixture(){
   vm.createContext(ctx);vm.runInContext(source,ctx);
   ctx.salesRead_=p=>clone(db[p]||null);ctx.salesWrite_=(p,v)=>{const status=typeof ctx.salesLeanPrepareWrite_==='function'?ctx.salesLeanPrepareWrite_(p,v):null;db[p]=clone(v);if(status)ctx.salesWrite_('sales_meta/lean_sync',status);if(typeof ctx.salesLeanAfterWrite_==='function')ctx.salesLeanAfterWrite_(p,v);};ctx.salesList_=col=>Object.entries(db).filter(([k])=>k.startsWith(col+'/')).map(([,v])=>clone(v));ctx.salesAssertPrivate_=()=>{};
   ctx.salesBulkName_=p=>p;ctx.salesBulkPayload_=(p,v)=>JSON.stringify(v);
+  // r49: bundled reads (customer file, large-file parts) from the same synthetic store.
+  ctx.salesFixturePayload_=p=>db[p]===undefined||db[p]===null?null:JSON.stringify(db[p]);
   ctx.salesBulkRest_=(operation,body)=>{
+    if(operation==='batchGet')return body.documents.map(n=>{const name='projects/synthetic/databases/(default)/documents/'+n,payload=ctx.salesFixturePayload_(n);return payload===null?{missing:name}:{found:{name,fields:{payload:{stringValue:payload}}}};});
     if(operation!=='commit')throw Error('Unexpected fixture operation '+operation);
     const before=clone(db);try{for(const w of body.writes)ctx.salesWrite_(w.update.name,JSON.parse(w.update.fields.payload.stringValue));}
     catch(e){for(const k of Object.keys(db))delete db[k];Object.assign(db,before);throw e;}return {writeResults:body.writes.map(()=>({}))};
@@ -520,7 +523,7 @@ test('UI shows a new Firebase company and its contact before HQ has assigned an 
   const preboot=script.slice(0,script.lastIndexOf("  act(async()=>{state=await rpc('getSalesLeanState');loadedViews.add('home');});"));
   const root={dataset:{},innerHTML:'',addEventListener(){},querySelectorAll:()=>[],querySelector:()=>null},company={id:'draft_test-1',localDraftId:'test-1',hqId:null,name:'TEST Lokal',industrialSector:'Technik',description:'',homepageDisplay:'https://test.invalid',companyTypes:[{name:'Interessent'}],responsibleUsers:[{firstName:'Test'}],defaultAddress:{street:'Testweg',houseNumber:'1',zipCode:'00000',city:'Testort',country:'DE'},customFields:[],syncState:'pending'};
   const contact={firstName:'Ada',lastName:'Test',salutation:'Frau',eMail:'ada@example.invalid'};
-  const state={release:'2026-12-01-r48',user:{email:'test@example.invalid',admin:true},edition:null,catalog:{},drafts:[{id:'test-1',company:{name:company.name},contact}],localCompanies:[company],jobs:[{id:'test-1',kind:'createCompany',state:'pending',name:company.name,createdAt:'2026-09-26'}]};
+  const state={release:'2026-12-11-r49',user:{email:'test@example.invalid',admin:true},edition:null,catalog:{},drafts:[{id:'test-1',company:{name:company.name},contact}],localCompanies:[company],jobs:[{id:'test-1',kind:'createCompany',state:'pending',name:company.name,createdAt:'2026-09-26'}]};
   const sandbox={document:{getElementById:()=>root},localStorage:{getItem:()=>null},setInterval(){}};
   vm.runInNewContext(preboot+`state=${JSON.stringify(state)};view='customers';render();globalThis.customers=root.innerHTML;view='contacts';render();globalThis.contacts=root.innerHTML;selected='draft_test-1';detail={company:${JSON.stringify(company)},contacts:[${JSON.stringify(contact)}]};view='company';render();globalThis.companyView=root.innerHTML;})();`,sandbox);
   assert.ok(sandbox.customers.includes('TEST Lokal'));assert.ok(sandbox.customers.includes('Nach Namen suchen'));assert.ok(!sandbox.customers.includes('v1History'));
@@ -581,7 +584,7 @@ test('startup guard replaces a stalled static screen with a useful release hint'
   assert.equal(timers.length,1);
   timers[0]();
   assert.ok(root.innerHTML.includes('App-Start fehlgeschlagen'));
-  assert.ok(root.innerHTML.includes('2026-12-01-r48'));
+  assert.ok(root.innerHTML.includes('2026-12-11-r49'));
   window.__salesStarted=true;root.innerHTML='App läuft';timers[0]();
   assert.equal(root.innerHTML,'App läuft');
 });

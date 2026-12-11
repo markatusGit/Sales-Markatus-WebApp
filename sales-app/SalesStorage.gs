@@ -3,9 +3,11 @@ function salesDecodeStored_(path,payload,c){
   const value=JSON.parse(payload);
   if(value?.storageFormat!=='sales-parts-v1')return value;
   if(!Number.isSafeInteger(value.parts)||value.parts<1||value.parts>2000||!value.generation)throw new Error('Ungültiger Firebase-Datensatz: '+path);
-  const parts=[];
+  const parts=[],names=Array.from({length:value.parts},(_,i)=>'sales_chunks/'+salesKey_(value.generation)+'-'+i);
+  // r49: several parts come in one request per 100 parts instead of one request each, one after another.
+  const batch=value.parts>1&&typeof salesBulkRest_==='function'?salesDecodePartsBatch_(names):null;
   for(let i=0;i<value.parts;i++){
-    const raw=pilotReadDocument_(c.project,'sales_chunks/'+salesKey_(value.generation)+'-'+i,c.token);
+    const raw=batch?batch.get(names[i]):pilotReadDocument_(c.project,names[i],c.token);
     if(!raw)throw new Error('Firebase-Teilpaket fehlt: '+path+' · Teil '+(i+1));
     const part=JSON.parse(raw.payload);
     if(part.source!==path||part.index!==i||typeof part.text!=='string')throw new Error('Firebase-Teilpaket passt nicht: '+path);
@@ -13,6 +15,14 @@ function salesDecodeStored_(path,payload,c){
   }
   const text=parts.join('');if(text.length!==value.length)throw new Error('Firebase-Datensatz unvollständig: '+path);
   return JSON.parse(text);
+}
+function salesDecodePartsBatch_(names){
+  const out=new Map();
+  for(let i=0;i<names.length;i+=100){
+    const batch=names.slice(i,i+100),reply=salesBulkRest_('batchGet',{documents:batch.map(salesBulkName_)});
+    if(!Array.isArray(reply))throw new Error('Firebase-Sammelantwort fehlt.');
+    for(const row of reply){const name=String(row.found?.name||'').split('/documents/')[1];if(name&&batch.includes(name))out.set(name,{payload:row.found.fields?.payload?.stringValue});}
+  }return out;
 }
 // Root documents written for a signed-in user go through a commit that verifies the user's ACL revision,
 // so a write started just before a rights change or lock-out is rejected. Worker writes keep the plain path.

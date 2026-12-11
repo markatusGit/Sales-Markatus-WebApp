@@ -101,10 +101,12 @@ function salesLeanOwnDraft_(id){
   const path='sales_meta/lean_testowners',old=salesRead_(path);if(old)return old.rows[String(id)]||null;
   return salesLock_(()=>{const again=salesRead_(path);if(again)return again.rows[String(id)]||null;const rows={};for(const d of salesList_('sales_drafts'))if(d.hqId&&!d.deletedAt)rows[String(d.hqId)]=d.id;salesWrite_(path,{rows});return rows[String(id)]||null;});
 }
-function salesLeanHistories_(id,rows){
-  const out=(rows||[]).map(h=>({...h,source:'hq'}));
-  for(const entry of salesLeanHistoryIndex_().filter(j=>j.companyId===String(id))){
-    const j=salesRead_('sales_jobs/'+salesKey_(entry.id));if(!j||j.kind!=='history'||j.state==='canceled'||String(j.hqId)!==String(id))continue;
+function salesLeanHistories_(id,rows,index){
+  const out=(rows||[]).map(h=>({...h,source:'hq'})),entries=(index||salesLeanHistoryIndex_()).filter(j=>j.companyId===String(id));
+  // r49: all app history jobs of this customer in one Firestore request instead of one request each.
+  const paths=entries.map(e=>'sales_jobs/'+salesKey_(e.id)),jobs=paths.length>1&&typeof salesBulkGet_==='function'?salesBulkGet_(paths):null;
+  for(const [i,entry] of entries.entries()){
+    const j=jobs?jobs[paths[i]]:salesRead_(paths[i]);if(!j||j.kind!=='history'||j.state==='canceled'||String(j.hqId)!==String(id))continue;
     const matches=out.filter(h=>j.historyId&&String(h.id)===String(j.historyId)||h.syncId&&h.syncId===j.history.syncId);
     if(matches.length)matches.forEach(h=>Object.assign(h,{jobId:j.id,syncState:j.state}));
     else out.push({...j.history,id:'local_'+j.id,jobId:j.id,source:'app',syncState:j.state==='synced'?'missing':j.state});
@@ -128,10 +130,16 @@ function salesLeanCompanyBase_(id){
     const visible=stored?salesBusinessView_({...stored,pendingChanges:[...(stored.pendingChanges||[]),...pending]}):stored,displayed=job?.state==='synced'&&stored?{...visible.company,id:local.id,localDraftId:draft.id,hqId:String(draft.hqId),syncState:job.state,pendingEditCount:pending.length}:local;
     return {...(visible||{}),...(draft.deletion?{deletion:draft.deletion}:{}),company:displayed,contacts:visible?.contacts?.length?visible.contacts:contacts,histories:draft.hqId?salesLeanHistories_(draft.hqId,stored?.histories):[],projects:stored?.projects||[],detailVersion:3,source:'firebase',patch:{draft,job:job?salesJobSummary_(job):null,localCompany:displayed}};
   }
-  id=String(salesId_(id));const own=salesLeanOwnDraft_(id);if(own)return salesLeanCompanyBase_('draft_'+own);if(!salesLeanKnown_(id))throw new Error('Firma gehört nicht zum bestätigten App-Bestand.');
-  const stored=salesRead_('sales_companies/'+id);
-  if(stored)return {...(typeof salesBusinessView_==='function'?salesBusinessView_(stored):stored),histories:salesLeanHistories_(id,stored.histories)};
-  const entry=salesRead_('sales_directory/'+id);return entry?.company?{company:entry.company,contacts:entry.contacts||[],histories:[],projects:[],detailMissing:true,...(entry.deletion?{deletion:entry.deletion}:{})}:null;
+  id=String(salesId_(id));
+  // r49: the five documents of a regular customer file come in ONE Firestore request (same documents, same
+  // number of reads as before, but no longer five round trips one after another). Missing indexes are built as before.
+  const pre=typeof salesBulkGet_==='function'?salesBulkGet_(['sales_meta/lean_testowners','sales_directory/'+id,'sales_companies/'+id,'sales_meta/lean_historyjobs','sales_communication/'+id]):null;
+  const owners=pre?.['sales_meta/lean_testowners'],own=owners?owners.rows?.[id]||null:salesLeanOwnDraft_(id);if(own)return salesLeanCompanyBase_('draft_'+own);
+  const entry=pre?pre['sales_directory/'+id]:salesRead_('sales_directory/'+id);
+  if(!(entry?.company&&String(entry.company.id)===id)&&!salesLeanKnown_(id))throw new Error('Firma gehört nicht zum bestätigten App-Bestand.');
+  const stored=pre?pre['sales_companies/'+id]:salesRead_('sales_companies/'+id),communication=pre?{_communication:{ref:id,data:pre['sales_communication/'+id]}}:{};
+  if(stored)return {...(typeof salesBusinessView_==='function'?salesBusinessView_(stored):stored),histories:salesLeanHistories_(id,stored.histories,pre?.['sales_meta/lean_historyjobs']?.rows),...communication};
+  return entry?.company?{company:entry.company,contacts:entry.contacts||[],histories:[],projects:[],detailMissing:true,...(entry.deletion?{deletion:entry.deletion}:{}),...communication}:null;
 }
 /** Open jobs plus each app company's own creation job (the views need its HQ contact ID), not every job ever saved. */
 function salesLeanJobs_(drafts){

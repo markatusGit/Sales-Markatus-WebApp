@@ -31,7 +31,7 @@ function authFixture({legacy=false}={}){
   Session:{getActiveUser:()=>({getEmail:()=>props.SALES_ADMIN_EMAIL})},
   LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock(){}})},CacheService:{getScriptCache:()=>({get:k=>cache.get(k),put:(k,v)=>cache.set(k,v)})},
   Utilities:{DigestAlgorithm:{SHA_256:'sha256'},getUuid:()=>crypto.randomUUID(),computeDigest:(_,v)=>Array.from(crypto.createHash('sha256').update(String(v)).digest()),base64EncodeWebSafe:v=>Buffer.from(v).toString('base64url'),base64DecodeWebSafe:v=>Buffer.from(v,'base64url'),newBlob:v=>({getDataAsString:()=>Buffer.from(v).toString(),getBytes:()=>Array.from(Buffer.from(v))})},
-  UrlFetchApp:{fetch:transport},pilotUrl_:(p,path)=>'https://firestore.googleapis.com/v1/projects/'+p+'/databases/(default)/documents/'+path,
+  UrlFetchApp:{fetch:transport,fetchAll(requests){calls.push({fetchAll:requests.map(r=>r.url)});return requests.map(({url,...options})=>this.fetch(url,options));}},pilotUrl_:(p,path)=>'https://firestore.googleapis.com/v1/projects/'+p+'/databases/(default)/documents/'+path,
   pilotCall_:(url,opt)=>{const r=transport(url,opt);if(r.getResponseCode()!==200)throw Error('HTTP '+r.getResponseCode());return JSON.parse(r.getContentText());}};
  if(legacy)delete props.SALES_AUTH_MODE;
  vm.createContext(ctx);vm.runInContext(fs.readFileSync(__dirname+'/../hq-benchmark/SalesBackend.gs','utf8').replace(/const SALES_AUTH_REQUIRE_FIREBASE=(true|false);/,'const SALES_AUTH_REQUIRE_FIREBASE='+(!legacy)+';'),ctx);
@@ -145,6 +145,17 @@ if(require.main===module){
  test('rights changes revoke existing sessions, use revisions and cannot disable the owner',()=>{const f=authFixture();f.user();const s=f.session();f.request(f.user('owner'));assert.throws(()=>f.ctx.updateSalesUser({uid:'owner',status:'disabled',permissions:{},revision:1}),/Administratorkonto/);assert.throws(()=>f.ctx.updateSalesUser({uid:'reader',status:'disabled',permissions:{},revision:0}),/inzwischen/);f.ctx.updateSalesUser({uid:'reader',status:'active',permissions:{'contact.create':true},revision:1});assert.throws(()=>f.ctx.salesAuthVerify_(s),/gesperrt/);});
  test('atomic business writes verify the current ACL revision',()=>{const f=authFixture(),u=f.user();f.request(u);const writes=f.ctx.salesAuthProtectWrites_([{update:{name:'business'}}]);assert.equal(writes[0].verify.endsWith('/sales_authusers/reader'),true);assert.equal(writes[0].currentDocument.updateTime,u.record._updateTime);f.user('reader',{},'disabled');assert.throws(()=>f.ctx.salesAuthCommit_([{kind:'audit',id:'x',value:{}}],[u.record]),/Precondition/);assert.equal(f.db.has('sales_authaudit/x'),false);});
  test('HQ writes reject revoked authors and unrecognized legacy jobs',()=>{const f=authFixture();f.user('reader',{'contact.create':true});f.ctx.salesAuthSource_({kind:'createContact',actorUid:'reader',actor:'reader@example.invalid'});f.user('reader',{},'disabled');assert.throws(()=>f.ctx.salesAuthSource_({kind:'createContact',actorUid:'reader',actor:'reader@example.invalid'}),/gesperrt/);assert.throws(()=>f.ctx.salesAuthSource_({kind:'createContact',actor:'unknown@example.invalid'}),/Administratorprüfung/);});
+ test('r49: account check and rights document are fetched together, both still enforced, with server timing',()=>{
+  const f=authFixture();f.ctx.salesLeanNames_=()=>[];f.user();const s=f.session();f.calls.length=0;
+  const r=f.ctx.salesAuthenticatedRpc(s,'getSalesLeanView',['customers']);
+  const bundles=f.calls.filter(c=>c.fetchAll);assert.equal(bundles.length,1);assert.equal(bundles[0].fetchAll.length,2);
+  assert.ok(bundles[0].fetchAll[0].startsWith('https://identitytoolkit.googleapis.com/'));assert.ok(bundles[0].fetchAll[1].endsWith('/sales_authusers/reader'));
+  assert.equal(f.calls.filter(c=>c.url&&c.url.endsWith('/sales_authusers/reader')).length,1,'rights document read once');
+  assert.ok(Number.isFinite(r.timing.authMs)&&Number.isFinite(r.timing.dataMs));
+  f.user('reader',{},'disabled');assert.throws(()=>f.ctx.salesAuthenticatedRpc(s,'getSalesLeanView',['customers']),/AUTH_DENIED/);
+  const g=authFixture();g.ctx.salesLeanNames_=()=>[];g.user();const t=g.session();const id=g.ctx.salesAuthHash_(t),entry=g.ctx.salesAuthRead_('sessions',id);g.tokens.delete(entry.idToken);
+  assert.throws(()=>g.ctx.salesAuthenticatedRpc(t,'getSalesLeanView',['customers']),/AUTH_REQUIRED/);
+ });
  test('gateway always clears its trusted context after errors',()=>{const f=authFixture();f.user();const s=f.session();assert.throws(()=>f.ctx.salesAuthenticatedRpc(s,'saveSalesCompany',[{}]),/AUTH_DENIED/);assert.throws(()=>f.ctx.salesUser_(),/AUTH_REQUIRED/);});
  test('r43.1: the admin switches "changes.direct" for themselves without losing other rights or the session',()=>{
  const f=authFixture(),owner=f.user('owner');f.request(owner);const s=f.session('owner');assert.equal(owner.permissions['changes.direct'],true);
