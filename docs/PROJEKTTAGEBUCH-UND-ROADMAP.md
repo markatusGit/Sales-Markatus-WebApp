@@ -1,5 +1,12 @@
 # Projekttagebuch und Roadmap – Magazinvertrieb Markatus
 
+### 16.12.2026 – r53: Technische Hinweise und automatische Notizautoren
+
+- Nutzerrückmeldung: Die gelbe Meldung zur offenen HQ-Anlage war auch bei fehlendem Recht „Technische Hinweise anzeigen“ eingeblendet. Allgemeine Angaben zu Speicherort, Import und Abgleich in Arbeitsansichten sollen immer an dieses Recht gebunden sein. Die Regel steht auch in `AGENTS.md`.
+- Die noch nicht übertragene Kundenakte blendet technische Statuskästen, Kennzeichen und Auftragsdetails nach dem vorhandenen Recht ein. Die App verwendet ohne dieses Recht verständliche Speicherbestätigungen und Hinweise auf nicht verfügbare Daten. Die zugehörigen Formulare, Statusmeldungen und die Kontakt-Historie wurden mitgeprüft. Handlungsrelevante Warnungen und die getrennten Rechte für den Datenabgleich gelten weiter.
+- Der Server übernimmt für neue Notizen den Anzeigenamen aus der bereits vorhandenen Firebase-Kontoprüfung, bevorzugt aus dem verknüpften Google-Profil. Der Name wird beim Speichern mit der Notiz festgehalten und bleibt nach dem HQ-Abgleich sichtbar. Fehlt ein Profilname oder ist für einen bisherigen Eintrag nur eine E-Mail-Adresse gespeichert, erscheint die E-Mail-Adresse. Es gibt keine zusätzliche Abfrage für das Anzeigen einer Notiz und keine manuelle Namenspflege.
+- Lokale Prüfung mit künstlichen Daten. Der Browsertest deckt die Anzeige der Hinweise mit und ohne Recht sowie das Speichern und Wiederöffnen einer Notiz mit Profilname ab. Die Prüfung mit einem produktiven Mitarbeiterkonto bleibt offen. Keine neuen Skripteigenschaften oder Bereitstellungseinstellungen.
+
 ### 16.12.2026 – r52: Firmenanlage und Ersteller in der Kontakt-Historie
 
 - Zwei Rückmeldungen aus r51 umgesetzt. Normale Konten konnten nach „In Firebase speichern“ auf einer nicht bedienbaren Kundenakte landen. Die Kontakt-Historie sollte das Konto des Notizerstellers zeigen.

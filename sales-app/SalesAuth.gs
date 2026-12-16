@@ -72,13 +72,15 @@ function salesAuthIdentityParse_(idToken,r){
   const users=JSON.parse(r.getContentText()).users;if(!Array.isArray(users)||users.length!==1)throw Error('AUTH_REQUIRED: Konto nicht eindeutig.');
   const u=users[0];let claims;try{claims=JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(idToken.split('.')[1])).getDataAsString());}catch{throw Error('AUTH_REQUIRED: Anmeldung ungültig.');}
   if(u.disabled||u.emailVerified!==true||claims.email_verified!==true||claims.sub!==u.localId||claims.aud!==cfg.project||claims.iss!=='https://securetoken.google.com/'+cfg.project||!Number.isFinite(claims.exp)||claims.exp<=Date.now()/1000||!Number.isFinite(claims.auth_time)||claims.auth_time<Number(u.validSince||0))throw Error('AUTH_REQUIRED: Konto unbestätigt, gesperrt oder Anmeldung widerrufen.');
-  return {uid:u.localId,email:salesAuthEmail_(u.email),authTime:claims.auth_time,tokenExpiresAt:claims.exp*1000};
+  const googleName=Array.isArray(u.providerUserInfo)?u.providerUserInfo.find(p=>p?.providerId==='google.com')?.displayName:null;
+  const displayName=[googleName,u.displayName].filter(name=>typeof name==='string').map(name=>name.replace(/[\s\u0000-\u001f\u007f]+/g,' ').trim().slice(0,120)).find(Boolean)||'';
+  return {uid:u.localId,email:salesAuthEmail_(u.email),displayName,authTime:claims.auth_time,tokenExpiresAt:claims.exp*1000};
 }
 function salesAuthPrincipal_(identity,record=salesAuthRead_('users',identity.uid)){
   const cfg=salesAuthConfig_();
   if(!record||record.status!=='active'||record.email!==identity.email)throw Error('AUTH_DENIED: Zugriff nicht freigegeben.');
   const admin=identity.uid===cfg.ownerUid&&identity.email===cfg.ownerEmail;
-  return {uid:identity.uid,email:identity.email,admin,permissions:salesPermissions_(record.permissions,admin),revision:record.revision,record};
+  return {uid:identity.uid,email:identity.email,displayName:identity.displayName||'',admin,permissions:salesPermissions_(record.permissions,admin),revision:record.revision,record};
 }
 // Script-cache guard against anonymous quota exhaustion: unknown session keys are counted per minute and,
 // above the limit, rejected without any Firestore read. Recently verified sessions are never blocked by it.
@@ -100,12 +102,12 @@ function salesAuthVerify_(session){
   // read together in one round trip and only the repeated Google account check is skipped. App-side locks (user
   // locked, rights changed, logout, sessions locked) still take effect on the very next click.
   const okKey='sales-auth-ok-'+id,ok=salesAuthCacheJson_(okKey);
-  if(ok?.uid){
+  if(ok?.uid&&typeof ok.displayName==='string'){
     const requests=[salesAuthReadRequest_('sessions',id),salesAuthReadRequest_('users',ok.uid)];
     const replies=typeof UrlFetchApp.fetchAll==='function'?UrlFetchApp.fetchAll(requests):requests.map(r=>UrlFetchApp.fetch(r.url,salesAuthFetchOptions_(r)));
     const fresh=salesAuthReadParse_('sessions',id,replies[0]);
     if(fresh&&!fresh.disabled&&fresh.expiresAt>Date.now()&&fresh.uid===ok.uid&&fresh.email===ok.email&&typeof fresh.idToken==='string'&&salesAuthHash_(fresh.idToken)===ok.token&&fresh.tokenExpiresAt>=Date.now()+60000){
-      const user=salesAuthPrincipal_({uid:fresh.uid,email:fresh.email},salesAuthReadParse_('users',fresh.uid,replies[1]));
+      const user=salesAuthPrincipal_({uid:fresh.uid,email:fresh.email,displayName:ok.displayName},salesAuthReadParse_('users',fresh.uid,replies[1]));
       if(user.record.sessionEpoch!==fresh.sessionEpoch)throw Error('AUTH_REQUIRED: Sitzung wurde gesperrt.');return user;
     }
   }
@@ -128,7 +130,7 @@ function salesAuthVerify_(session){
   const replies=typeof UrlFetchApp.fetchAll==='function'?UrlFetchApp.fetchAll(requests):requests.map(r=>UrlFetchApp.fetch(r.url,salesAuthFetchOptions_(r)));
   const identity=salesAuthIdentityParse_(entry.idToken,replies[0]);if(identity.uid!==entry.uid||identity.email!==entry.email)throw Error('AUTH_REQUIRED: Konto wurde geändert.');
   const user=salesAuthPrincipal_(identity,salesAuthReadParse_('users',entry.uid,replies[1]));if(user.record.sessionEpoch!==entry.sessionEpoch)throw Error('AUTH_REQUIRED: Sitzung wurde gesperrt.');
-  salesAuthCachePut_(okKey,JSON.stringify({uid:entry.uid,email:entry.email,token:salesAuthHash_(entry.idToken)}),600);return user;
+  salesAuthCachePut_(okKey,JSON.stringify({uid:entry.uid,email:entry.email,displayName:user.displayName,token:salesAuthHash_(entry.idToken)}),600);return user;
 }
 function getSalesLoginConfig(){return {enabled:salesAuthEnabled_(),release:SALES_RELEASE,appUrl:SALES_AUTH_APP_URL,...(salesAuthEnabled_()?{origin:salesAuthConfig_().origin}:{})};}
 function beginSalesLogin(input){
@@ -178,7 +180,7 @@ function finishSalesLogin(input){
   const user=salesAuthPrincipal_(identity,record),session=salesAuthRandom_(),expiresAt=salesAuthSessionEnd_();
   salesAuthCommit_([{kind:'attempts',id:hash,prior:attempt,value:{used:true,expiresAt:attempt.expiresAt}},{kind:'sessions',id:salesAuthHash_(session),create:true,value:{uid:identity.uid,email:identity.email,idToken:input.idToken,refreshToken:input.refreshToken,tokenExpiresAt:identity.tokenExpiresAt,expiresAt,sessionEpoch:user.record.sessionEpoch}}],[user.record]);try{salesAuthCleanup_();}catch(_){}return {session,expiresAt,user:salesAuthPublicUser_(user)};
 }
-function salesAuthPublicUser_(user){return {uid:user.uid,email:user.email,admin:user.admin,permissions:user.permissions,revision:user.revision};}
+function salesAuthPublicUser_(user){return {uid:user.uid,email:user.email,...(user.displayName?{displayName:user.displayName}:{}),admin:user.admin,permissions:user.permissions,revision:user.revision};}
 function salesAuthActivate_(token,identity){
   const id=salesAuthHash_(salesAuthKey_(token)),invite=salesAuthRead_('invites',id),reservation=salesAuthRead_('emails',salesAuthHash_(identity.email));
   if(!invite||invite.used||invite.expiresAt<=Date.now()||invite.email!==identity.email||reservation?.latestInvite!==id||reservation.uid||salesAuthRead_('users',identity.uid))throw Error('AUTH_DENIED: Einladung passt nicht zu diesem bestätigten Konto.');

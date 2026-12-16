@@ -60,12 +60,15 @@ test('local company and its first contact can capture before HQ IDs exist, then 
  assert.equal(f.ctx.getSalesLeanCompany(ref).histories.length,1);
 });
 test('dependent jobs are ordered with contacts first, then notes; both transfer once to the verified company',()=>{
- const f=communicationFixture(),c=f.ctx.createSalesCustomerContact(contact('order-contact',{eMail:'synthetic@example.invalid'})),h=f.ctx.saveSalesCommunication(capture('order-history',{contactRef:c.contact.id}));
+ const f=communicationFixture(),getUser=f.ctx.salesUser_;
+ f.ctx.salesUser_=(...args)=>({...getUser(...args),displayName:'Synthetic Author'});
+ const c=f.ctx.createSalesCustomerContact(contact('order-contact',{eMail:'synthetic@example.invalid'})),h=f.ctx.saveSalesCommunication(capture('order-history',{contactRef:c.contact.id,actorName:'Client-supplied name'}));
+ assert.equal(h.communication.actorName,'Synthetic Author');
  const ordered=f.ctx.salesCommunicationOrder_([f.db['sales_jobs/'+h.id],f.db['sales_jobs/'+c.id]]);assert.equal(ordered[0].kind,'createContact');
  f.ctx.salesSyncWrite_({id:c.id});f.ctx.salesSyncWrite_({id:h.id});
  assert.equal(f.db['sales_jobs/'+h.id].state,'synced');assert.equal(f.db['sales_jobs/'+h.id].history.contactPersonId,801);
  const writes=f.calls.filter(c=>c.method==='post').length;f.ctx.salesSyncWrite_({id:c.id});f.ctx.salesSyncWrite_({id:h.id});assert.equal(f.calls.filter(c=>c.method==='post').length,writes);
- const view=f.ctx.getSalesLeanCompany(101);assert.equal(view.contacts.filter(c=>c.localContactId).length,1);assert.equal(view.histories.length,1);assert.equal(view.histories[0].actor,h.communication.actor);
+ const view=f.ctx.getSalesLeanCompany(101);assert.equal(view.contacts.filter(c=>c.localContactId).length,1);assert.equal(view.histories.length,1);assert.equal(view.histories[0].actor,h.communication.actor);assert.equal(view.histories[0].actorName,'Synthetic Author');
 });
 test('lost contact POST without ID stays blocked and cannot adopt a name match; only a manually verified ID resolves it',()=>{
  const f=communicationFixture(),r=f.ctx.createSalesCustomerContact(contact('lost')),fetch=f.ctx.UrlFetchApp.fetch;

@@ -1,5 +1,11 @@
 # Änderungsprotokoll
 
+## [v0.53.0]
+
+- Die Kundenakte, das Anlegen und Bearbeiten von Firmen, die Kontakt-Historie und die Ausgabeauswahl zeigen technische Hinweise nur mit „Technische Hinweise anzeigen“. Für andere Konten erscheinen kurze Speicherbestätigungen.
+- Neue Notizen speichern den Anzeigenamen des angemeldeten Kontos automatisch mit. Fehlt der Profilname, erscheint die E-Mail-Adresse. Bei bisherigen Notizen bleibt die bereits erfasste E-Mail-Adresse sichtbar.
+- Kennung `2026-12-16-r53`. Keine Änderungen an Skripteigenschaften oder Bereitstellungseinstellungen.
+
 ## [v0.52.0]
 
 - Firmenanlage für normale Konten korrigiert. Nach dem Speichern öffnet sich die neue Kundenakte auch ohne Zugriff auf den Datenabgleich. Bereits gespeicherte Firmen lassen sich über ihre bisherige Adresse wieder öffnen.

@@ -25,7 +25,7 @@ function salesCommunicationView_(data,base){
   for(const h of data.histories){
     const i=histories.findIndex(x=>x.syncId===h.syncId||h.historyId&&String(x.id)===String(h.historyId));
     const value={...h,contactPersonId:aliases.get(h.contactRef)||h.contactPersonId||h.contactRef,source:'app'};
-    if(i<0)histories.push(value);else histories[i]={...histories[i],jobId:h.jobId,syncState:h.syncState,actor:h.actor};
+    if(i<0)histories.push(value);else histories[i]={...histories[i],jobId:h.jobId,syncState:h.syncState,actor:h.actor,...(h.actorName?{actorName:h.actorName}:{})};
   }
   return {...base,contacts,histories};
 }
@@ -69,7 +69,7 @@ function salesCommunicationApplyJob_(job,data){
     const c={...job.contact,id:'local_'+job.id,jobId:job.id,...(job.contactId?{hqId:job.contactId}:{}),syncState:job.state};
     const i=data.contacts.findIndex(x=>x.jobId===job.id);if(i<0)data.contacts.push(c);else data.contacts[i]=c;
   }else{
-    const h={id:'local_'+job.id,jobId:job.id,syncId:'sales-'+job.id,contactRef:job.capture.contactRef,contactOn:job.capture.contactOn,content:job.capture.content||'Nicht erreicht',reason:job.capture.notReached?'Nicht erreicht':'Gespräch / Notiz',contactHistoryChannel:job.capture.notReached?'Call':'Note',...(job.capture.notReached?{contactHistoryStatus:'NotReached'}:{}),actor:job.actor,syncState:job.state,...(job.historyId?{historyId:job.historyId}:{})};
+    const h={id:'local_'+job.id,jobId:job.id,syncId:'sales-'+job.id,contactRef:job.capture.contactRef,contactOn:job.capture.contactOn,content:job.capture.content||'Nicht erreicht',reason:job.capture.notReached?'Nicht erreicht':'Gespräch / Notiz',contactHistoryChannel:job.capture.notReached?'Call':'Note',...(job.capture.notReached?{contactHistoryStatus:'NotReached'}:{}),actor:job.actor,...(job.actorName?{actorName:job.actorName}:{}),syncState:job.state,...(job.historyId?{historyId:job.historyId}:{})};
     const i=data.histories.findIndex(x=>x.jobId===job.id);if(i<0)data.histories.push(h);else data.histories[i]=h;
   }
   return data;
@@ -100,6 +100,7 @@ function salesCommunicationSave_(input,kind){
     if(kind==='createContact'&&[...ctx.contacts,...data.contacts].some(c=>String(c.firstName).trim().toLocaleLowerCase('de')===capture.firstName.toLocaleLowerCase('de')&&String(c.lastName).trim().toLocaleLowerCase('de')===capture.lastName.toLocaleLowerCase('de')))throw new Error('Ein Ansprechpartner mit diesem Namen ist bereits vorhanden. Bitte den vorhandenen Kontakt auswählen.');
     const job={id,kind,business:1,companyRef:ctx.ref,hqId:ctx.hqId,name:ctx.name,capture,actor:user.email,...(user.uid?{actorUid:user.uid}:{}),state:'pending',createdAt:salesNow_(),updatedAt:salesNow_(),message:'In Firebase gespeichert; kontrollierter HQ-Abgleich offen.'};
     if(kind==='createContact')job.contact=salesPick_(capture,['firstName','lastName','position','eMail','phoneMobile','phoneLandline']);
+    if(kind==='communication'&&user.displayName)job.actorName=user.displayName;
     salesCommunicationApplyJob_(job,data);salesCommunicationCommit_(job,data,capture.reminderId?salesReminderCompletion_(capture,user):[]);
     return salesCommunicationResult_(job,data);
   });

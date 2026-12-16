@@ -1,5 +1,11 @@
 # Projektüberblick – Sales Markatus
 
+### 16.12.2026 – r53: Technische Hinweise und Profilname bei Notizen
+
+- Der Hinweis zur noch offenen HQ-Übertragung einer in der App angelegten Firma, technische Kennzeichen und Detailmeldungen erscheinen in der Kundenakte nur mit „Technische Hinweise anzeigen“. Dieselbe Prüfung greift bei verwandten Hinweisen in Firmenformularen, der Kontakt-Historie und der Ausgabeauswahl.
+- Neue Notizen zeigen unter „Erfasst von“ den Anzeigenamen aus der vorhandenen Firebase-Anmeldung. Liefert das Konto keinen Namen, erscheint seine E-Mail-Adresse. Frühere App-Notizen zeigen die gespeicherte Konto-E-Mail. Es ist keine manuelle Namensliste nötig.
+- Lokal mit künstlichen Konten und beiden Einstellungen des Rechts geprüft. Die produktive Prüfung mit einem Mitarbeiterkonto steht gesondert aus. Keine Änderungen an Skripteigenschaften oder Bereitstellungseinstellungen.
+
 ### 16.12.2026 – r52: Firmenanlage für Mitarbeiter und Urheber von Notizen
 
 - Die Kundenakte einer neu angelegten Firma stürzte beim Öffnen ab, wenn das Konto keine Auftragsliste aus dem Datenabgleich erhielt. Die Oberfläche kann die Akte jetzt auch ohne diese Liste anzeigen. Bereits gespeicherte Anlagen lassen sich über ihre bestehende Adresse öffnen.

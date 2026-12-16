@@ -9,6 +9,7 @@ assert.equal(salesPermissions_({'notes.technical':false},true)['sync.run'],true,
 console.log('PASS right "notes.technical": off for users, on for the admin by default, switchable');
 const TECH=['Unternehmen und Interessenten aus Firebase','Apps Script · Firebase · HQ','Lesedaten aus HQ','Firebase-Daten geladen.'];
 const COMPANY_TECH=['Stammdatenänderungen werden beim gemeinsamen HQ-Sync übertragen.','Letzter vollständiger Historienimport'];
+const DRAFT_TECH=['Nur in Firebase','Noch keine HQ-ID','Der HQ-Abgleich erfolgt in zwei getrennten Schritten','HQ-Auftrag ansehen','HQ wurde noch nicht verändert.'];
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}:{})});
  try{
@@ -16,7 +17,8 @@ const COMPANY_TECH=['Stammdatenänderungen werden beim gemeinsamen HQ-Sync über
   const html=fs.readFileSync(__dirname+'/../hq-benchmark/Sales.html','utf8'),marker='function salesTech(){';assert.equal(html.split(marker).length,2);
   const page=await browser.newPage({viewport:{width:1300,height:900}}),errors=[];
   for(const tech of [false,true]){
-   const f=customerFixture();page.removeAllListeners('pageerror');page.on('pageerror',e=>errors.push(e.message));
+   const f=customerFixture();f.ctx.saveSalesCompany({...f.input,name:'Synthetic local customer'});
+   page.removeAllListeners('pageerror');page.on('pageerror',e=>errors.push(e.message));
    await page.unrouteAll();await page.route('**/*',r=>r.abort());
    await page.exposeFunction('fixtureRpc'+tech,(name,args)=>JSON.parse(JSON.stringify(f.ctx[name](...args))??null));
    await page.evaluate(([tech,fn])=>{window.__tech=tech;const chain=(ok,fail)=>new Proxy({},{get(_,name){if(name==='withSuccessHandler')return f=>chain(f,fail);if(name==='withFailureHandler')return f=>chain(ok,f);return (...args)=>window[fn](name,args).then(ok,fail);}});window.google={script:{run:chain(()=>{},()=>{})}};},[tech,'fixtureRpc'+tech]);
@@ -34,6 +36,12 @@ const COMPANY_TECH=['Stammdatenänderungen werden beim gemeinsamen HQ-Sync über
    assert.equal(company.includes('Einträge in Firebase'),tech,'history count');
    await page.getByRole('button',{name:tech?'Aus Firebase neu laden':'Neu laden',exact:true}).click();
    await page.getByRole('status').filter({hasText:tech?'Firmendetails aus Firebase geladen.':'Kundenakte aktualisiert.'}).waitFor();
+   await page.getByRole('button',{name:'Zur Kundenliste',exact:true}).click();
+   await page.getByRole('button',{name:'Synthetic local customer',exact:true}).click();
+   await page.getByRole('heading',{name:'Synthetic local customer',exact:true}).waitFor();
+   const draft=await page.locator('main').innerText();
+   for(const t of DRAFT_TECH)assert.equal(draft.includes(t),tech,t);
+   assert.equal(await page.getByRole('button',{name:'Firmendaten bearbeiten',exact:true}).isEnabled(),true);
    await page.getByRole('button',{name:'Ansprechpartner',exact:true}).click();await page.getByRole('heading',{name:'Ansprechpartner',exact:true}).waitFor();
    const contacts=await page.locator('#magazin-vertrieb').innerText();
    for(const t of ['Alle importierten Kontakte und lokal angelegten Ansprechpartner','Kontakte erscheinen nach erfolgreichem Kundendetailimport'])assert.equal(contacts.includes(t),tech,t);

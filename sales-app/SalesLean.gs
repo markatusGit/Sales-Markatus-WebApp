@@ -108,7 +108,7 @@ function salesLeanHistories_(id,rows,index){
   for(const [i,entry] of entries.entries()){
     const j=jobs?jobs[paths[i]]:salesRead_(paths[i]);if(!j||j.kind!=='history'||j.state==='canceled'||String(j.hqId)!==String(id))continue;
     const matches=out.filter(h=>j.historyId&&String(h.id)===String(j.historyId)||h.syncId&&h.syncId===j.history.syncId);
-    const attribution=j.actor?{actor:j.actor}:{};
+    const attribution={...(j.actor?{actor:j.actor}:{}),...(j.actorName?{actorName:j.actorName}:{})};
     if(matches.length)matches.forEach(h=>Object.assign(h,attribution,{jobId:j.id,syncState:j.state}));
     else out.push({...j.history,...attribution,id:'local_'+j.id,jobId:j.id,source:'app',syncState:j.state==='synced'?'missing':j.state});
   }return out;
