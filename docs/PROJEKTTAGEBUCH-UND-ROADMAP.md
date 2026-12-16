@@ -2343,3 +2343,7 @@ Umsetzung r51:
 ### Veröffentlichung v0.51.0
 
 Veröffentlichung v0.51.0: Apps-Script-Version 85, bestehende Bereitstellung beibehalten. Quellcommit f5b87e1b150c48f413e5dc862b1ea9425a168b7f. Syntax-, Logik- und Browserprüfungen bestanden; Google-Codevergleich bestanden. GitHub-Sicherung/Tag werden anschließend ausgeführt und durch release:verify geprüft. Keine Skripteigenschaften oder Zugriffs-/Ausführungseinstellungen durch diese Veröffentlichung verändert. Live-Funktionstest gesondert dokumentieren. Zeitpunkt: 2026-12-11T16:06:16.549Z.
+
+### Veröffentlichung v0.52.0
+
+Veröffentlichung v0.52.0: Apps-Script-Version 86, bestehende Bereitstellung beibehalten. Quellcommit 7828c92acd25af7ae78539bd38f7e1f958791b06. Syntax-, Logik- und Browserprüfungen bestanden; Google-Codevergleich bestanden. GitHub-Sicherung/Tag werden anschließend ausgeführt und durch release:verify geprüft. Keine Skripteigenschaften oder Zugriffs-/Ausführungseinstellungen durch diese Veröffentlichung verändert. Live-Funktionstest gesondert dokumentieren. Zeitpunkt: 2026-12-16T08:40:42.631Z.

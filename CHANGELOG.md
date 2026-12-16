@@ -594,3 +594,5 @@ Veröffentlichungsnachweis für v0.49.0: Google-Version 83; 2026-12-11T14:39:26.
 Veröffentlichungsnachweis für v0.50.0: Google-Version 84; 2026-12-11T15:34:21.331Z. Details in deployment.json.
 
 Veröffentlichungsnachweis für v0.51.0: Google-Version 85; 2026-12-11T16:06:16.549Z. Details in deployment.json.
+
+Veröffentlichungsnachweis für v0.52.0: Google-Version 86; 2026-12-16T08:40:42.631Z. Details in deployment.json.
