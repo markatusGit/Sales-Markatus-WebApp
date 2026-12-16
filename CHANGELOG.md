@@ -1,5 +1,11 @@
 # Änderungsprotokoll
 
+## [v0.52.0]
+
+- Firmenanlage für normale Konten korrigiert. Nach dem Speichern öffnet sich die neue Kundenakte auch ohne Zugriff auf den Datenabgleich. Bereits gespeicherte Firmen lassen sich über ihre bisherige Adresse wieder öffnen.
+- Die Kontakt-Historie zeigt bei App-Notizen mit gespeicherter Zuordnung „Erfasst von“ und die E-Mail-Adresse des Kontos an. Die Angabe bleibt nach dem HQ-Abgleich sichtbar.
+- Kennung `2026-12-16-r52`. Keine Änderungen an Skripteigenschaften oder Bereitstellungseinstellungen.
+
 ## [v0.51.0]
 
 - Kundenakte öffnet sofort: Nach dem Klick erscheint die Kundenseite ohne Wartezeit mit Name, Ort und allen Überschriften (Allgemein, Ansprechpartner, Projekte, Kommunikation, Kontakt-Historie). Die Werte erscheinen als graue Platzhalter und werden gefüllt, sobald die Daten da sind. Auf den Platzhaltern gibt es keine Knöpfe. Schlägt das Laden fehl, kehrt die App zur vorherigen Ansicht zurück und zeigt die Meldung.

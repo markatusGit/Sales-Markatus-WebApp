@@ -2,7 +2,7 @@
 // r50: moment this execution started evaluating the server code (for the load-time measurement).
 var SALES_SCRIPT_LOADED_AT=Date.now();
 const SALES = Object.freeze({admin:'pp@markatus.de', edition:'coburger-70', projectNumber:'250334', projectName:'COBURGER Ausgabe #70', maxMs:210000});
-const SALES_RELEASE = '2026-12-11-r51';
+const SALES_RELEASE = '2026-12-16-r52';
 const SALES_COMPANY_CUSTOM_FIELDS=['Kundenklassifizierung','Kundenherkunft','Grund der Adressanlage','Erstelldatum'];
 const SALES_CUSTOMER_FORM_KEYS=['name','companyTypeId','industrialSector','newIndustry','subsystemId','responsibleUserId','homepage','description','street','houseNumber','zipCode','city','country','erstelldatum','Kundenherkunft','addressCreationReason'];
 const salesCompanyCustomKey_=name=>String(name||'').trim().toLowerCase();
@@ -2792,8 +2792,9 @@ function salesLeanHistories_(id,rows,index){
   for(const [i,entry] of entries.entries()){
     const j=jobs?jobs[paths[i]]:salesRead_(paths[i]);if(!j||j.kind!=='history'||j.state==='canceled'||String(j.hqId)!==String(id))continue;
     const matches=out.filter(h=>j.historyId&&String(h.id)===String(j.historyId)||h.syncId&&h.syncId===j.history.syncId);
-    if(matches.length)matches.forEach(h=>Object.assign(h,{jobId:j.id,syncState:j.state}));
-    else out.push({...j.history,id:'local_'+j.id,jobId:j.id,source:'app',syncState:j.state==='synced'?'missing':j.state});
+    const attribution=j.actor?{actor:j.actor}:{};
+    if(matches.length)matches.forEach(h=>Object.assign(h,attribution,{jobId:j.id,syncState:j.state}));
+    else out.push({...j.history,...attribution,id:'local_'+j.id,jobId:j.id,source:'app',syncState:j.state==='synced'?'missing':j.state});
   }return out;
 }
 function salesLeanKnown_(id){

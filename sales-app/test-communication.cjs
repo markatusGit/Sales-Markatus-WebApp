@@ -65,7 +65,7 @@ test('dependent jobs are ordered with contacts first, then notes; both transfer 
  f.ctx.salesSyncWrite_({id:c.id});f.ctx.salesSyncWrite_({id:h.id});
  assert.equal(f.db['sales_jobs/'+h.id].state,'synced');assert.equal(f.db['sales_jobs/'+h.id].history.contactPersonId,801);
  const writes=f.calls.filter(c=>c.method==='post').length;f.ctx.salesSyncWrite_({id:c.id});f.ctx.salesSyncWrite_({id:h.id});assert.equal(f.calls.filter(c=>c.method==='post').length,writes);
- const view=f.ctx.getSalesLeanCompany(101);assert.equal(view.contacts.filter(c=>c.localContactId).length,1);assert.equal(view.histories.length,1);
+ const view=f.ctx.getSalesLeanCompany(101);assert.equal(view.contacts.filter(c=>c.localContactId).length,1);assert.equal(view.histories.length,1);assert.equal(view.histories[0].actor,h.communication.actor);
 });
 test('lost contact POST without ID stays blocked and cannot adopt a name match; only a manually verified ID resolves it',()=>{
  const f=communicationFixture(),r=f.ctx.createSalesCustomerContact(contact('lost')),fetch=f.ctx.UrlFetchApp.fetch;

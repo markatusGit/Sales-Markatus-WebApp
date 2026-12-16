@@ -1,5 +1,12 @@
 # Projekttagebuch und Roadmap – Magazinvertrieb Markatus
 
+### 16.12.2026 – r52: Firmenanlage und Ersteller in der Kontakt-Historie
+
+- Zwei Rückmeldungen aus r51 umgesetzt. Normale Konten konnten nach „In Firebase speichern“ auf einer nicht bedienbaren Kundenakte landen. Die Kontakt-Historie sollte das Konto des Notizerstellers zeigen.
+- Die Akte erwartete eine Auftragsliste, die der Server bei Konten ohne „Datenabgleich ansehen“ absichtlich aus der Startantwort entfernt. Der Browser verwendet in diesem Fall eine leere Liste. Fehler beim Übernehmen von Serverantworten werden jetzt an die vorhandene Fehleranzeige weitergereicht. Die Zugriffsrechte bleiben unverändert.
+- Die Historienzeile zeigt die gespeicherte Konto-E-Mail als „Erfasst von“. Für ältere App-Historieneinträge übernimmt die Ansicht den gespeicherten Autor aus dem vorhandenen Auftrag. Die Zusammenführung mit dem zugehörigen HQ-Eintrag erhält diese Angabe. Es werden keine Autoren für Einträge ohne Zuordnung ergänzt.
+- Lokal mit künstlichen Daten über das echte Berechtigungsmodul geprüft. Der Browserfall umfasst Firma speichern, öffnen, Notiz erfassen und Kundenakte über den Direktlink erneut öffnen. Die produktive Bedienprüfung mit einem normalen Konto bleibt offen. Keine neuen Skripteigenschaften oder Bereitstellungseinstellungen.
+
 ### 01.12.2026 – r48: Magazinausgaben automatisch aus HQ, Nachtlauf um 2 Uhr
 
 Umsetzung der Entscheidungen vom 01.12.2026 (Eintrag „Ausgaben-Automatik: Entscheidungen“ darunter).

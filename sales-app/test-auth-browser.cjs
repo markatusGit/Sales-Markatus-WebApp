@@ -5,6 +5,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
  const businessLock=f.ctx.LockService.getScriptLock;f.ctx.LockService.getScriptLock=()=>{throw Error('HQ owns the script lock throughout browser login');};
  let completeLogin,failLogin=false,updateDuringLogin=false,holdResponse=false,releaseResponse,responseReady;const loginGate=new Promise(resolve=>completeLogin=resolve),responseGate=new Promise(resolve=>releaseResponse=resolve),readyGate=new Promise(resolve=>responseReady=resolve);
  const edition={id:'fixture-1',magazine:'Synthetic',issue:1,loadedAt:'2026-10-23',complete:true,settings:{targetCents:9999},documents:[]};
+ const getLeanView=f.ctx.getSalesLeanView,getLeanCompany=f.ctx.getSalesLeanCompany;
  f.ctx.getSalesLeanState=()=>({release,lean:true,user:f.ctx.salesUser_(),edition,editions:[edition],companies:[],directory:[],drafts:[],jobs:[],localCompanies:[],preferences:{}});
  f.ctx.getSalesLeanView=name=>name==='customers'?{companies:[{id:'101',name:'Synthetic customer'}]}:name==='admin'?{editions:[edition],access:null}:{};
  f.ctx.getSalesLeanCompany=()=>({company:{id:'101',name:'Synthetic customer',companyTypes:[],responsibleUsers:[],customFields:[],defaultAddress:{city:'Synthetic city'}},contacts:[{id:'202',companyId:101,firstName:'Synthetic',lastName:'Contact'}],histories:[{id:1,content:'Allowed conversation',contactOn:'2026-10-23T10:00:00Z'},{documentDispatch:true,content:'HIDDEN INVOICE'}],projects:[{id:77,name:'HIDDEN PROJECT'}]});
@@ -19,7 +20,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
    const name=url.pathname.split('/').pop()||'index.html';if(['index.html','login.mjs','style.css','origins.json'].includes(name))return route.fulfill({contentType:name.endsWith('.mjs')?'text/javascript':name.endsWith('.css')?'text/css':name.endsWith('.json')?'application/json':'text/html',body:name==='origins.json'?JSON.stringify([origin]):fs.readFileSync(__dirname+'/../firebase-pilot/public/auth/'+name,'utf8')});
   }return route.abort();});
   await page.exposeFunction('fixtureRpc',async(name,args)=>{calls.push({name,args:cloneSafe(args)});if(name==='finishSalesLogin'){await loginGate;if(failLogin)throw Error('AUTH_DENIED: Zugriff nicht freigegeben.');if(updateDuringLogin)return {reloadRequired:true,release:'2026-11-17-r28.5'};}try{const result=JSON.parse(JSON.stringify(f.ctx[name](...args)));if(holdResponse&&name==='salesAuthenticatedRpc'){holdResponse=false;responseReady();await responseGate;}return result;}catch(e){throw Error('Error: '+e.message);}});
-  await page.addInitScript(()=>{const chain=(ok,fail)=>new Proxy({},{get(_,name){if(name==='withSuccessHandler')return f=>chain(f,fail);if(name==='withFailureHandler')return f=>chain(ok,f);return (...args)=>window.fixtureRpc(name,args).then(ok,fail);}});window.google={script:{run:chain(()=>{},()=>{}),history:{replace:(...args)=>(window.fixtureHistory=window.fixtureHistory||[]).push(args)}}};});
+  await page.addInitScript(()=>{const chain=(ok,fail)=>new Proxy({},{get(_,name){if(name==='withSuccessHandler')return f=>chain(f,fail);if(name==='withFailureHandler')return f=>chain(ok,f);return (...args)=>window.fixtureRpc(name,args).then(ok,fail);}});window.google={script:{run:chain(()=>{},()=>{}),history:{replace:(...args)=>(window.fixtureHistory=window.fixtureHistory||[]).push(args)},url:{getLocation:cb=>cb({hash:location.hash})}}};});
   await page.goto(origin);await page.getByRole('button',{name:'Anmelden / Einladung aktivieren'}).waitFor();assert.equal(calls.length,0,'No business request before login');
   const popupPromise=page.waitForEvent('popup');await page.getByRole('button',{name:'Anmelden / Einladung aktivieren'}).click();const popup=await popupPromise;await popup.getByRole('button',{name:'Mit Google anmelden'}).waitFor();
   assert.equal(await popup.locator('input').count(),2,'Existing email/password login remains available pending explicit Google-only decision');
@@ -65,6 +66,35 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
   assert.equal(calls.filter(c=>c.name==='salesAuthenticatedRpc'&&c.args[1]==='listSalesUsers').length,lists,'Permission change returns one user delta instead of reloading users');assert.deepEqual(errors,[]);
   const importedCompany=f.ctx.getSalesLeanCompany;f.ctx.getSalesLeanCompany=()=>({company:{id:'draft_synthetic',localDraftId:'synthetic',hqId:'101',syncState:'uncertain',name:'Synthetic partial customer',companyTypes:[],responsibleUsers:[],customFields:[],defaultAddress:{city:'Synthetic city'}},contacts:[],histories:[],projects:[]});
   await page.getByRole('button',{name:'Kunden',exact:true}).click();await page.getByRole('button',{name:'Synthetic customer',exact:true}).click();await page.getByRole('heading',{name:'Synthetic partial customer',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Firmendaten bearbeiten',exact:true}).isVisible(),true);assert.equal(await page.getByRole('button',{name:'Firmendaten bearbeiten',exact:true}).isEnabled(),true);await page.getByText('Die ursprüngliche HQ-Anlage ist noch offen.',{exact:false}).waitFor();f.ctx.getSalesLeanCompany=importedCompany;
+  // Creating and reopening a company works through the authenticated gateway without sync permissions.
+  const {customerFixture}=require('./test-business.cjs'),catalog=customerFixture().db['sales_meta/catalog'];
+  const oldView=f.ctx.getSalesLeanView,oldStorage=f.ctx.salesStorePayload_,oldProtection=f.ctx.salesAssertPrivate_;
+  const store=(path,value)=>f.db.set(path,{fields:{payload:{stringValue:JSON.stringify(value)}}});
+  store('sales_meta/catalog',catalog);f.ctx.salesStorePayload_=store;f.ctx.salesAssertPrivate_=()=>{};
+  f.ctx.pilotReadDocument_=(_project,path)=>{
+    const document=f.db.get(path);return document?{payload:document.fields.payload.stringValue}:null;
+  };
+  f.ctx.getSalesLeanView=(name,...args)=>name==='new'?getLeanView(name,...args):oldView(name,...args);
+  f.ctx.getSalesLeanCompany=id=>String(id).startsWith('draft_')?getLeanCompany(id):importedCompany(id);
+  f.user('creator',{'company.create':true,'communication.create':true});
+  await page.evaluate(id=>localStorage.setItem('sales-login-session-v1',JSON.stringify({id,revision:1,expiresAt:Date.now()+3600000})),f.session('creator'));
+  await page.reload();await page.getByRole('heading',{name:'Mein Tag',exact:true}).waitFor();
+  await page.getByRole('button',{name:'Kunden',exact:true}).click();await page.getByRole('button',{name:'Firma hinzufügen',exact:true}).click();
+  for(const [label,value] of [['Unternehmensname','Synthetic employee company'],['Straße','Synthetic street'],['Postleitzahl','00000'],['Ort','Synthetic city'],['Vorname','Synthetic'],['Nachname','First contact']])await page.getByLabel(label,{exact:true}).fill(value);
+  await page.getByLabel('Verantwortlicher Benutzer',{exact:true}).selectOption('1');
+  await page.getByRole('button',{name:'In Firebase speichern',exact:true}).click();
+  const createdHeading=page.getByRole('heading',{name:'Synthetic employee company',exact:true});await createdHeading.waitFor();
+  const companySaves=businessCalls().filter(c=>c.args[1]==='mutateSalesLean'&&c.args[2][0]==='saveSalesCompany');
+  assert.equal(companySaves.length,1);
+  const draftId='req_'+companySaves[0].args[2][1][0].requestId,draftRef='draft_'+draftId;
+  assert.ok(f.db.has('sales_drafts/'+draftId));assert.ok(f.db.has('sales_jobs/'+draftId));
+  assert.equal(await page.getByRole('button',{name:'HQ-Auftrag ansehen',exact:true}).count(),0);
+  assert.equal(await page.locator('#magazin-vertrieb').getAttribute('aria-busy'),'false');
+  const note=page.getByLabel('Gespräch / Notiz',{exact:true}),authorLine=page.getByText('Erfasst von creator@example.invalid',{exact:true});
+  await note.fill('Synthetic note by employee');await page.getByRole('button',{name:'Speichern',exact:true}).click();await authorLine.waitFor();
+  await page.goto(origin+'/?fixture=draft#company='+draftRef);await createdHeading.waitFor();await authorLine.waitFor();
+  assert.equal(await page.locator('#magazin-vertrieb').getAttribute('aria-busy'),'false');assert.deepEqual(errors,[]);
+  f.ctx.getSalesLeanView=oldView;f.ctx.getSalesLeanCompany=importedCompany;f.ctx.salesStorePayload_=oldStorage;f.ctx.salesAssertPrivate_=oldProtection;delete f.ctx.pilotReadDocument_;
   // A cached client must offer a direct link to the same deployment before creating an auth attempt.
   html=loginHtml.replaceAll(release,'2026-10-23-r27.1');await page.reload();const finishes=calls.filter(c=>c.name==='finishSalesLogin').length;
   await page.getByRole('button',{name:'Anmelden / Einladung aktivieren'}).click();await page.getByRole('heading',{name:'App wurde aktualisiert',exact:true}).waitFor();const fresh=page.getByRole('link',{name:'Aktuelle Version öffnen'}),url=new URL(await fresh.getAttribute('href'));assert.equal(url.origin,'https://script.google.com');assert.equal(url.pathname,'/macros/s/existing/exec');assert.equal(url.searchParams.get('v'),release);assert.equal(url.searchParams.get('invite'),'i'.repeat(40));assert.equal(calls.filter(c=>c.name==='finishSalesLogin').length,finishes);assert.equal(await fresh.getAttribute('target'),'_top');

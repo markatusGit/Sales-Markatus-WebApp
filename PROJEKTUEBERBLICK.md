@@ -1,5 +1,11 @@
 # Projektüberblick – Sales Markatus
 
+### 16.12.2026 – r52: Firmenanlage für Mitarbeiter und Urheber von Notizen
+
+- Die Kundenakte einer neu angelegten Firma stürzte beim Öffnen ab, wenn das Konto keine Auftragsliste aus dem Datenabgleich erhielt. Die Oberfläche kann die Akte jetzt auch ohne diese Liste anzeigen. Bereits gespeicherte Anlagen lassen sich über ihre bestehende Adresse öffnen.
+- Unter „Kontakt-Historie“ steht bei zugeordneten App-Notizen „Erfasst von“ mit der E-Mail-Adresse des erfassenden Kontos. Die Zuordnung bleibt beim Einlesen der zugehörigen HQ-Historie erhalten. Bei Einträgen ohne bestätigten App-Autor bleibt das Feld aus.
+- Lokale Prüfung mit künstlichen Daten und normalem Konto ohne Datenabgleichsrecht. Die Prüfung mit einem produktiven Mitarbeiterkonto steht gesondert aus. Keine Änderungen an Skripteigenschaften oder Bereitstellungseinstellungen.
+
 ### 11.12.2026 – r51: Kundenakte öffnet sofort
 
 **Live-Messung r50 (vom Nutzer gemeldet):** Kundenakte 4,1 s / 3,9 s / 4,1 s, davon Anmeldeprüfung 0,4–0,6 s, Daten 0,1 s, Google-Übertragung 3,2–3,6 s, Antwort 2–5 KB.

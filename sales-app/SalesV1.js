@@ -1,5 +1,7 @@
   let selectedEditionId='',customerHistoryFilter='all',industryFilter='',cityFilter='',ownerFilter='',projectResults=null,companyResults=null,importLoop=false,stopImport=false;
   function adoptSalesState(value){
+    // Accounts without access to the sync area do not receive the jobs list.
+    value.jobs=value.jobs||[];
     const editions=value.editions||[value.edition].filter(Boolean);value.editions=editions;
     value.edition=editions.find(e=>e.id===selectedEditionId)||editions.find(e=>e.id===value.autoCurrentId)||editions.find(e=>e.id===value.preferences?.currentEditionId)||value.edition||editions[0]||null;
     selectedEditionId=value.edition?.id||'';return value;
